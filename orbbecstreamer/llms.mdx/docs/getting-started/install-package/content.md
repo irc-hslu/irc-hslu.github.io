@@ -429,7 +429,8 @@ for the keys.
 
 From v0.1.0-poc.10, browsers on other computers in the same LAN can view
 the cameras. It is off by default: the page and the server listen on the
-server PC only. The team has not yet tried it from a second machine. The
+server PC only. The team tried it on 2026-11-03 from a Windows PC with
+Chrome: it works with the browser workaround below. The
 Operator Console stays on the server PC; a LAN viewer never gets the
 [operator role](/docs/operator#the-operator-role).
 
@@ -465,6 +466,25 @@ server PC. In short:
    `https://<server-LAN-IP>:8443`. The name or address must be one the
    server's certificate covers;
    `sudo /usr/lib/orbbec-streamer/tls/orbbec-tls status` lists them.
+
+{/* Remove this callout and its Troubleshooting row in the release where LAN
+    viewers get certificate hashes like the server PC (server PR #498). */}
+
+<Callout type="warn">
+  Chrome and Edge refuse the video connection (port 4443) when its certificate
+  comes from the installation's own certificate authority, even after you
+  trust it. The page on port 8443 loads, but connecting stays at `Opening
+  handshake failed`. Until a fix ships, close every window of the browser on
+  the viewer, then start it with this flag (on Windows, press Win+R and paste
+  the line). Replace both `<server-LAN-IP>` with the server PC's LAN address,
+  and use that same address in the browser, not the host name:
+
+  ```text
+  chrome.exe --origin-to-force-quic-on=<server-LAN-IP>:4443 https://<server-LAN-IP>:8443
+  ```
+
+  For Edge, use `msedge.exe` instead of `chrome.exe`.
+</Callout>
 
 From v0.1.6 the page server doesn't serve the Operator Console to other
 computers: `https://<server-hostname>.local:8443/operator` answers `404`.
@@ -531,6 +551,7 @@ every file and what was masked.
 | The log shows `error while loading shared libraries: libcuda.so.1`                                                                                        | The NVIDIA driver is missing. Install it and reboot.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | The Femto Bolt doesn't start; the log shows depth engine error 204                                                                                        | The service can't use the GPU's render node. Check that `id orbbec-streamer` lists `render`; if not, run `sudo adduser orbbec-streamer render`, then `sudo systemctl restart orbbec-streamer`. Only if that doesn't help: run `sudo systemctl edit orbbec-streamer`, add the three lines `[Service]`, `DeviceAllow=` and `DevicePolicy=auto`, save and restart. The empty `DeviceAllow=` is needed: while the unit lists devices, `DevicePolicy=auto` alone changes nothing. This turns off the service's device allow-list, so remove it again once the cause is found. |
 | The page at `http://127.0.0.1:8080` loads, but nothing connects                                                                                           | The server isn't running. From poc.10 the install starts it, unless a kept `live.yaml` sets `start_capture_on_launch: true`; up to poc.9 it doesn't. Run `sudo systemctl start orbbec-streamer`. Otherwise, up to poc.9 the gateway starts only once a camera is active, and the first start may still be building the engine. From poc.9 the gateway starts with the service; if the page connects but shows **Cameras closed**, select **Start cameras** on the server's card. Check `journalctl -u orbbec-streamer -f`.                                               |
+| A LAN viewer's page on port 8443 loads, but connecting stays at `Opening handshake failed`                                                                | The browser refuses the video connection's certificate. Start the browser with the flag in [Remote viewers on the LAN](#remote-viewers-on-the-lan).                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | The server stops once, about 4 minutes after the first start, and starts again within seconds                                                             | Known issue in poc.7, fixed in poc.8: the stop comes when the segmentation engine build finishes. systemd restarts the server; no action needed.                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Several cameras: the page shows the server needs setup and no point cloud                                                                                 | The camera poses aren't calibrated. See [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses) (from poc.11) or [Camera pose calibration](/docs/server/camera-calibration).                                                                                                                                                                                                                                                                                                                                                                             |
 | Several cameras: the server stops after about 10 s with `no batch for 10005 ms …`, or refuses to start with `sync.enabled=false allows only one camera …` | Sync is off. See [More than one camera](#more-than-one-camera).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
