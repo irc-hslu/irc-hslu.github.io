@@ -143,14 +143,13 @@ lists **Colour sensor**, **Depth sensor** and **Stream profile**; see
 * **Network**, for the [operator role](#the-operator-role) only, shows
   the network estimates for every connected session, from v0.1.1. See [Network sensing](/docs/guides/network).
 * **License** shows the server ID, with **Copy server id**.
-* **Setup checklist** walks through six steps (License, Cameras, Sensors,
-  Profiles, Calibration, Live) and shows how far the server is. It opens by
-  itself while the server needs setup. **Next step**, **Back** and
-  **Close checklist** only move between steps. From poc.9 it has
-  [five steps](#the-setup-checklist) and no License step.
+* **Setup checklist** walks through the [setup steps](#the-setup-checklist)
+  and shows how far the server is. It opens by itself while the server
+  needs setup. **Next step**, **Back** and **Close checklist** only move
+  between steps.
 
-**Theme** in the top bar switches between Dark (the default), Light and
-System.
+**Theme** in the top bar switches between System (the default: follows the
+PC's light or dark setting), Dark and Light.
 
 ## Calibrate the depth range [#calibrate-the-depth-range]
 
@@ -563,16 +562,17 @@ recover. See
 
 ## The setup checklist [#the-setup-checklist]
 
-From poc.9, the **Setup checklist** has five steps. Each shows the
-state of one part of the setup:
+From v0.1.6, the **Setup checklist** has six steps (five up to v0.1.5,
+without **Floor**). Each shows the state of one part of the setup:
 
-| Step            | What it checks                                                                 |
-| --------------- | ------------------------------------------------------------------------------ |
-| **Cameras**     | Every camera is connected on a good link and captures in sync.                 |
-| **Sensors**     | Review the colour and depth sensor settings. The defaults are already applied. |
-| **Profiles**    | Review the stream profile: depth mode, colour size and frame rate.             |
-| **Calibration** | Camera poses, so the clouds line up. The depth range is optional.              |
-| **Live**        | Streams are available.                                                         |
+| Step            | What it checks                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Cameras**     | Every camera is connected on a good link and captures in sync.                                                     |
+| **Sensors**     | Review the colour and depth sensor settings. The defaults are already applied.                                     |
+| **Profiles**    | Review the stream profile: depth mode, colour size and frame rate.                                                 |
+| **Calibration** | Camera poses, so the clouds line up. The depth range is optional.                                                  |
+| **Floor**       | Optional: measure the floor plane; see [Measure the floor](#measure-the-floor). Shown when the server supports it. |
+| **Live**        | Streams are available.                                                                                             |
 
 The License step is hidden in this release. Apart from the camera-pose
 screen in the **Calibration** step (from poc.11), the checklist only moves
@@ -619,20 +619,15 @@ calibration can't start until the cameras run.
 Some rows read **Not reported** or **Not measured**: the server can't send
 that information yet. Each row names the protocol change it waits for.
 
-| Not shown yet                               | Waits for            |
+| Not shown with an older server              | Needs                |
 | ------------------------------------------- | -------------------- |
 | Camera model, serial, firmware and USB link | Protocol change 0027 |
 | License state and activation                | Protocol change 0031 |
-| Placement editing                           | Later phases         |
 
 From v0.1.0-poc.10, the server sends hardware sync status (protocol change
 0029\), setup task progress such as the first-run engine build (0032), and
 the preview while it needs setup (0030), so the console shows them. A
 server older than poc.10 shows them as **Not reported**.
-
-Opening the address of a panel that isn't built yet, such as
-`/operator/placement`, shows **Not built yet** and the phase it
-arrives in.
 
 ## Connect by address instead [#connect-by-address-instead]
 

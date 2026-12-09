@@ -17,9 +17,8 @@ Nothing is built from source. To build from source instead, see
   picture on a live scene once, on a development build in a dark room; it
   has not yet checked the colour picture or depth calibration on a live,
   lit scene on real hardware. Browsers on other computers in the LAN can view the cameras if
-  you turn that on; the team has not yet tried it from a second machine. See
-  [Remote viewers on the LAN](#remote-viewers-on-the-lan). The team has not
-  yet installed it on a clean machine with a GPU and cameras.
+  you turn that on; see [Remote viewers on the LAN](#remote-viewers-on-the-lan).
+  The team has installed it on one lab rig only.
 </Callout>
 
 <Steps>

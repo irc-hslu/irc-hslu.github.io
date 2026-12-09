@@ -32,20 +32,20 @@ On the server PC:
 orbbec-console
 ```
 
-| Key                | Action                                                                                                           |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `s`                | Start the server, when it isn't started                                                                          |
-| `x`                | Stop the server, after a confirmation                                                                            |
-| `l`, `L`           | Take or release the setup lock                                                                                   |
-| `c`                | Start a camera-pose calibration run; the packaged server refuses it unless the pose is already valid (see below) |
-| `d`                | Start a depth-quantization calibration run                                                                       |
-| `a`                | Cancel the running calibration                                                                                   |
-| `k`                | Commit the solved result, after a confirmation                                                                   |
-| `Tab`, `Shift+Tab` | Move between panes                                                                                               |
-| `m`                | Minimise or reopen the focused pane                                                                              |
-| `r`                | Reopen all panes                                                                                                 |
-| `?`                | Help                                                                                                             |
-| `q`, `Ctrl+C`      | Quit                                                                                                             |
+| Key                | Action                                          |
+| ------------------ | ----------------------------------------------- |
+| `s`                | Start the server, when it isn't started         |
+| `x`                | Stop the server, after a confirmation           |
+| `l`, `L`           | Take or release the setup lock                  |
+| `c`                | Start a camera-pose calibration run (see below) |
+| `d`                | Start a depth-quantization calibration run      |
+| `a`                | Cancel the running calibration                  |
+| `k`                | Commit the solved result, after a confirmation  |
+| `Tab`, `Shift+Tab` | Move between panes                              |
+| `m`                | Minimise or reopen the focused pane             |
+| `r`                | Reopen all panes                                |
+| `?`                | Help                                            |
+| `q`, `Ctrl+C`      | Quit                                            |
 
 The lock and calibration keys (`l`, `L`, `c`, `d`, `a`, `k`) need a server
 that accepts the console (poc.5 or later). Each pane lists
@@ -171,26 +171,27 @@ This needs poc.5 or later. In poc.4 the command exits with code `7`.
 orbbec-console calibrate depth --commit
 ```
 
-The console calibrates the depth range. With the packaged settings
-(`autocalibrate: false`), `calibrate pose` is refused with
-`calibration-requires-operator` (exit code `6`) unless the server already has a
-valid camera pose, and then it only re-runs that pose. Calibrate a missing pose
-on the server; see [Camera pose calibration](/docs/server/camera-calibration).
+The console calibrates the depth range. From v0.1.6 it also calibrates a
+missing camera pose, because it has the
+[operator role](#what-the-terminal-console-cant-do) on the server PC. Up to v0.1.5, `calibrate pose` is refused with
+`calibration-requires-operator` (exit code `6`) unless the server already has
+a valid camera pose, and then it only re-runs that pose.
 
 Without `--commit`, the run
 stops at a solved result without committing it. `--timeout 120s` sets how
 long to wait. `Ctrl+C` cancels the run and releases the setup lock.
 
-| Exit code | Meaning                                                                        |
-| --------- | ------------------------------------------------------------------------------ |
-| `0`       | Committed, or solved and ready to commit                                       |
-| `3`       | The server can't be reached, or is at its session limit                        |
-| `4`       | The calibration failed                                                         |
-| `5`       | The setup lock isn't available                                                 |
-| `6`       | The server refused the command; the reason code is printed                     |
-| `7`       | The server refused the console                                                 |
-| `9`       | From v0.1.6: the setup lock needs the operator role (this console is a viewer) |
-| `130`     | Interrupted                                                                    |
+| Exit code | Meaning                                                                                   |
+| --------- | ----------------------------------------------------------------------------------------- |
+| `0`       | Committed, or solved and ready to commit                                                  |
+| `3`       | The server can't be reached, or is at its session limit                                   |
+| `4`       | The calibration failed                                                                    |
+| `5`       | The setup lock isn't available                                                            |
+| `6`       | The server refused the command; the reason code is printed                                |
+| `7`       | The server refused the console                                                            |
+| `8`       | Interrupted after the commit was sent: it may or may not be in force; check with `status` |
+| `9`       | From v0.1.6: the setup lock needs the operator role (this console is a viewer)            |
+| `130`     | Interrupted                                                                               |
 
 ## Try it without hardware [#try-it-without-hardware]
 
