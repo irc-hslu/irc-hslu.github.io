@@ -10,7 +10,7 @@ Each server you add gets its own card in the side panel, and all servers draw th
 
 ## Connect on the server PC [#connect-on-the-server-pc]
 
-The packaged server serves this client itself. The server must be running: after installing, start it with `sudo systemctl start orbbec-streamer`. On the server PC, open `http://127.0.0.1:8080` (or `http://localhost:8080`) in Chrome or Edge. The client asks that page where the server is and which certificate to trust, and adds the server by itself the first time the page loads and no server is listed. A card appears under **Servers**. Select **Remove** to take it away; it stays away after a reload.
+The packaged server serves this client itself. The server must be running: after installing, start it with `sudo systemctl start orbbec-streamer`. On the server PC, open `http://127.0.0.1:8080` (or `http://localhost:8080`) in Chrome or Edge. The client asks that page where the server is and which certificate to trust, and adds the server by itself the first time the page loads and no server is listed. A card appears under **Servers**. Select **Remove** to take it away; it stays away after a reload, until you select **Use this server** again.
 
 The server’s WebTransport gateway starts once a camera is active. If the card shows **Error** at first, start a camera on the server; the client keeps trying. The server only accepts the pages `http://127.0.0.1:8080` and `http://localhost:8080`, so a client opened from another address, such as the development server on port 5173, is refused.
 
@@ -29,7 +29,7 @@ The form checks the address and the hash before it connects. The address must st
 
 The packaged server’s certificate is self-signed and lasts 13 days, so browsers don’t trust it by themselves. The hash tells the browser to trust exactly that certificate. On the server PC, run `sudo orbbec-tls status` and copy `sha256Hex` of the `webtransport` entry whose role is `current`. After the certificate is renewed, the old hash no longer works: add the server again with the new one, or use the page of the server PC, which refetches it before every attempt.
 
-The client remembers its servers in this browser, those you add by address (with their hash) and this page’s own server, and adds them again when the page loads. **Remove** on a card forgets it. Recordings aren’t remembered, and if the browser blocks storage nothing is remembered.
+The client remembers its servers in this browser, those you add by address (with their hash) and this page’s own server, and adds them again when the page loads. **Remove** on a card forgets it; removing this page’s own server card also keeps it from being added again by itself after a reload. Recordings aren’t remembered, and if the browser blocks storage nothing is remembered.
 
 If you type the address the page’s own server offers (same host, port and path as **Use this server**) and leave the hash empty, the client uses **Use this server** for you, with the hashes fetched again before every attempt.
 
