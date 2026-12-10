@@ -12,11 +12,7 @@ A plain USB webcam can join a rig as its own server. It shows either as a
 flat picture of the whole image (`none`) or as a point cloud whose depth a
 model estimates from the colour image (`estimated`).
 
-<Callout type="warn">
-  Not in a release yet: webcams come with v0.1.8. A real webcam has been
-  viewed once, in the lab, with a development build; the commands below have
-  not been tried on a release package.
-</Callout>
+Webcams are available from the next release; see [Changelog](/docs/changelog).
 
 <Steps>
   <Step>
@@ -86,7 +82,7 @@ front of the camera. Points of other servers in front of it hide it.
 
 <img alt="A webcam with no depth: its whole colour image drawn as a flat rectangle in the 3D view" src="__img0" />
 
-*Lab, 2026-10-30: a Logitech BRIO on a development build of the server, `depth_source: none`. The room was dark.*
+*A Logitech BRIO with `depth_source: none`, in a dark room.*
 
 With `estimated`, it is a normal point cloud, and the server card marks it
 **Estimated depth**: "from a single colour image; less accurate than
@@ -96,7 +92,7 @@ measured depth". The person mask applies, as for a depth camera.
 
 <img alt="The server card's Details: Layout reads Estimated depth (from a single colour image; less accurate than measured depth), and depth calibration and floor are missing because the camera has no measured depth" src="__img2" />
 
-*Lab, 2026-10-30: the same BRIO with `depth_source: estimated`. The room was dark.*
+*The same BRIO with `depth_source: estimated`.*
 
 How the client draws both is in [2D cameras](/docs/client/2d-cameras).
 

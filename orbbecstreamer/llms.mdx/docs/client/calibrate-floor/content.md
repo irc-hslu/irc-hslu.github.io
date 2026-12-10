@@ -16,7 +16,7 @@ The measured floor is a plane. Nothing moves when you commit it. To bring the cl
 4. While it runs, a line shows the best candidate so far: its residual in mm, its inlier share, and how many frames it used, in the form `candidate … mm, … % inliers (… of … frames)`. Nothing is in force yet.
 5. When the run is solved, **Commit** appears next to **Cancel**. Select **Commit** to keep the floor, or **Cancel** to throw the run away.
 
-After **Commit**, the chip reads for example **valid · r2**, and the numbers below it are those of the committed floor:
+After **Commit**, the chip reads **valid**, and the numbers below it are those of the committed floor:
 
 | Number           | Meaning                                                                                                                      |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -26,7 +26,7 @@ After **Commit**, the chip reads for example **valid · r2**, and the numbers be
 | **tilt**         | The angle between the floor and level in the scene, with the server’s placement applied.                                     |
 | **height**       | The floor’s height above the scene’s ground, with the placement applied, in mm.                                              |
 
-The server card shows a **Floor** chip next to **Pose** and **Depth**, for example **Floor valid · r2** or **Floor stale**.
+The server card shows a **Floor** chip next to **Pose** and **Depth**, for example **Floor valid** or **Floor stale**.
 
 ## When it fails [#when-it-fails]
 

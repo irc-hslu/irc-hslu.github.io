@@ -81,14 +81,12 @@ Nothing is built from source. To build from source instead, see
     `sha256sum` must print `orbbec-streamer_0.1.7-1_amd64.deb: OK`. The
     release lists its SHA-256 as `c7b6723a998727b0e13931f9154c2a81ae82e0a82373854a38dcb6f9020dea03`.
 
-    The release also carries the source of the segmentation model and a relink
-    kit for the client's video decoder, which the decoder's LGPL licence
-    requires. You don't need either to install.
+    The release page is in a private repository: only people with access can
+    download from there. There is no public download yet. The release also
+    carries the segmentation model's source and a relink kit for the client's
+    video decoder (an LGPL requirement); you don't need either to install.
 
-    The release page is in a private repository, so only people with access to
-    it can download from there. There is no public download yet.
-
-    The package version inside the file is `0.1.7-1`. The install:
+    The install:
 
     * creates the system user `orbbec-streamer`, the empty group
       `orbbec-operators` (see [Terminal console](/docs/operator/terminal-console#start-and-stop-without-sudo)), the state folder
@@ -139,23 +137,22 @@ Nothing is built from source. To build from source instead, see
     Every `FAIL` or `WARN` line is followed by a `fix:` line that says what to
     do. `--json` prints the same results as JSON.
 
-    Three more lines compare the PC with the recommended hardware
-    above: `floor-gpu`, `floor-cpu` and `floor-ram`. Below it they print `WARN`,
-    never `FAIL`, so the install goes ahead; the server may still run with
-    fewer cameras. `floor-gpu` rates only GeForce GPUs (RTX 30-series xx60 or
-    newer, with at least 8 GB of memory); for other GPUs it passes with `not
-    classified`.
+    Three more lines, `floor-gpu`, `floor-cpu` and `floor-ram`, compare the PC
+    with the recommended hardware above. Below it they print `WARN`, never
+    `FAIL`, so the install goes ahead. `floor-gpu` rates only GeForce GPUs (RTX
+    30-series xx60 or newer, with at least 8 GB of memory); other GPUs pass with
+    `not classified`.
   </Step>
 
   <Step>
     ## Wait for the first start [#wait-for-the-first-start]
 
-    Connect the cameras. The install has already started the
-    server. It starts with the cameras closed (idle) and waits until a client
-    asks it to open them; you do that in the next step. **The first start
-    builds the segmentation engine for your GPU**, whether the cameras are open
-    or not: about 3 minutes, once. Until
-    it's ready, frames pass through without background removal. Follow it with:
+    Connect the cameras. The install has already started the server, with the
+    cameras closed; you open them in the next step.
+
+    **The first start builds the segmentation engine for your GPU**, whether the
+    cameras are open or not: about 3 minutes, once. Until it's ready, frames pass
+    through without background removal. Follow it with:
 
     ```bash
     journalctl -u orbbec-streamer -f
@@ -164,9 +161,9 @@ Nothing is built from source. To build from source instead, see
     The engine is cached in `/var/lib/orbbec-streamer/engines` and rebuilt only
     when the GPU, TensorRT, the model or the number of cameras changes.
 
-    With one camera, the server writes the camera's identity pose at its first
-    start, so it needs no calibration. Several cameras need a
-    camera-pose calibration first; see [More than one camera](#more-than-one-camera).
+    One camera needs no calibration: the server writes its identity pose at the
+    first start. Several cameras need a camera-pose calibration first; see
+    [More than one camera](#more-than-one-camera).
   </Step>
 
   <Step>
@@ -177,22 +174,22 @@ Nothing is built from source. To build from source instead, see
     address or trust a certificate. The certificate rotates about every 6 days
     with no action from you.
 
-    The server's card reads **Cameras closed** until you
-    select **Start cameras**. The Operator Console has the
-    same button (see [Operator Console](/docs/operator#cameras-closed)). The server then opens the cameras, which can take
-    up to a minute, and stays open until the service stops. See
-    [Server card](/docs/client/server-card). To open the cameras at every
-    start instead, set `start_capture_on_launch: true` under `serving:` in
-    `/etc/orbbec-streamer/live.yaml` and restart the service.
+    * The server's card reads **Cameras closed** until you select **Start
+      cameras**. The Operator Console has the same button (see
+      [Operator Console](/docs/operator#cameras-closed)).
+    * The cameras take up to a minute to open and stay open until the service
+      stops. See [Server card](/docs/client/server-card).
+    * To open them at every start instead, set `start_capture_on_launch: true`
+      under `serving:` in `/etc/orbbec-streamer/live.yaml` and restart the
+      service.
 
-    The page shows the cameras' point cloud once the server is
-    streaming. On a Linux PC with an NVIDIA GPU the client decodes the video with
-    its built-in decoder, on the CPU; how much CPU
-    it needs depends on the PC (see
+    The page shows the cameras' point cloud once the server is streaming. On a
+    Linux PC with an NVIDIA GPU the client decodes the video with its built-in
+    decoder, on the CPU; how much CPU it needs depends on the PC (see
     [Check your browser](/docs/client/browser-requirements)).
 
-    The Operator Console is at [http://127.0.0.1:8080/operator](http://127.0.0.1:8080/operator). See
-    [Operator Console](/docs/operator).
+    The Operator Console is at
+    [http://127.0.0.1:8080/operator](http://127.0.0.1:8080/operator).
   </Step>
 </Steps>
 
@@ -233,16 +230,12 @@ Two or more cameras must be hardware-synchronised:
 
 4. Run `sudo systemctl restart orbbec-streamer`.
 
-5. Calibrate the camera poses with a printed ChArUco board: the one in
-   `calibration.board` of your `live.yaml`, or the default 4 × 6 board
-   (see [Calibration board](#calibration-board)). Do it in the
-   Operator Console; see
+5. Calibrate the camera poses with a printed ChArUco board (see
+   [Calibration board](#calibration-board)) in the Operator Console; see
    [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
-   Until then the
-   server stays in “needs setup” and sends no video. A run
+   Until then the server stays in “needs setup” and sends no video. A run
    needs 5 board views. This is validated only on one lab rig (two Femto
-   Bolts: 5 views, 0.10 px, 7.5 mm between the cameras). One
-   camera needs no calibration.
+   Bolts: 5 views, 0.10 px, 7.5 mm between the cameras).
 
 See [Configuration](/docs/server/configuration#sync) for every sync key.
 Without sync, the server refuses to start with several cameras:
@@ -250,15 +243,15 @@ Without sync, the server refuses to start with several cameras:
 
 ## Files and services [#files-and-services]
 
-| Path                                           | What it is                                                                                                                                                                                                                                                     |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/etc/orbbec-streamer/live.yaml`               | The server's config. On upgrade, `apt` asks whether to keep your edited version; see [Upgrade](#upgrade). See [Configuration](/docs/server/configuration).                                                                                                     |
-| `/etc/orbbec-streamer/tls/`, `tls.conf`        | Certificates and their settings                                                                                                                                                                                                                                |
-| `/var/lib/orbbec-streamer/`                    | Engine cache and calibration, and `crash/`, where the WebTransport gateway writes a crash file if it crashes; `orbbec-streamer-report` collects the newest three. It needs `serving.crash_directory` in `live.yaml`, which a kept, edited `live.yaml` may lack |
-| `/usr/lib/orbbec-streamer/bin/orbbec_streamer` | The server, also `orbbec-streamer` on the `PATH`                                                                                                                                                                                                               |
-| `/usr/bin/orbbec-console`                      | The [terminal console](/docs/operator/terminal-console) (preview)                                                                                                                                                                                              |
-| `/usr/share/orbbec-streamer/client/`           | The browser client and, in `operator/`, the Operator Console                                                                                                                                                                                                   |
-| `/usr/share/doc/orbbec-streamer/`              | Licences and notices                                                                                                                                                                                                                                           |
+| Path                                           | What it is                                                                                                                                                                                                                                             |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/etc/orbbec-streamer/live.yaml`               | The server's config. On upgrade, `apt` asks whether to keep your edited version; see [Upgrade](#upgrade). See [Configuration](/docs/server/configuration).                                                                                             |
+| `/etc/orbbec-streamer/tls/`, `tls.conf`        | Certificates and their settings                                                                                                                                                                                                                        |
+| `/var/lib/orbbec-streamer/`                    | Engine cache and calibration, and `crash/`, where the WebTransport gateway writes a crash file if it crashes; `orbbec-streamer-report` collects the newest three. Needs `serving.crash_directory` in `live.yaml`, which an edited `live.yaml` may lack |
+| `/usr/lib/orbbec-streamer/bin/orbbec_streamer` | The server, also `orbbec-streamer` on the `PATH`                                                                                                                                                                                                       |
+| `/usr/bin/orbbec-console`                      | The [terminal console](/docs/operator/terminal-console) (preview)                                                                                                                                                                                      |
+| `/usr/share/orbbec-streamer/client/`           | The browser client and, in `operator/`, the Operator Console                                                                                                                                                                                           |
+| `/usr/share/doc/orbbec-streamer/`              | Licences and notices                                                                                                                                                                                                                                   |
 
 | Service                  | Does                                                                                   |
 | ------------------------ | -------------------------------------------------------------------------------------- |
@@ -277,30 +270,26 @@ sudo apt install ./orbbec-streamer_<version>_amd64.deb
 ```
 
 Replace `<version>` with the new file's version, for example `0.1.7-1`.
-The upgrade from v0.1.6 to v0.1.7 asks no questions: no packaged
-configuration changed, and camera poses from v0.1.6 stay valid.
-Recalibrating is optional; it uses the v0.1.7 pair solve. Downgrading to
-v0.1.6 works: it ignores `camera-pose.drift-baseline.json` and
-`pose-refine.report.json` next to the pose. If you added settings that
-v0.1.6 doesn't know, delete them first: an older server refuses to start
-with keys it doesn't know. A later upgrade restarts the server only if it
-was running, and never changes whether it starts at boot. If a `live.yaml`
-you kept sets `serving.start_capture_on_launch: true` (cameras open at
-every start), the upgrade keeps the previous state and prints `left stopped:
-/etc/orbbec-streamer/live.yaml sets start_capture_on_launch: true, so
-starting would open the cameras`. The certificates, the engine cache and
-your calibration are kept. If you edited `live.yaml` or `tls.conf` and the
-new package changes that file too, `apt` asks which version to keep.
+
+* The certificates, the engine cache and your calibration are kept.
+* If you edited `live.yaml` or `tls.conf` and the new package changes that
+  file too, `apt` asks which version to keep.
+* The upgrade restarts the server only if it was running, and never changes
+  whether it starts at boot.
+* If a `live.yaml` you kept sets `serving.start_capture_on_launch: true`
+  (cameras open at every start), the service stays stopped and the upgrade
+  prints `left stopped: /etc/orbbec-streamer/live.yaml sets
+  start_capture_on_launch: true, so starting would open the cameras`.
+
+For downgrades, see the [Changelog](/docs/changelog).
 
 <Callout type="warn">
-  **`serving.console_origins`.** The package's
-  `live.yaml` lists the Operator Console's addresses under
-  `serving.console_origins`. A server gives the
+  **`serving.console_origins`.** The package's `live.yaml` lists the Operator
+  Console's addresses under `serving.console_origins`. A server gives the
   [operator role](/docs/operator#the-operator-role) only to a page on one of
-  them. If a kept, edited `live.yaml` has no
-  such key, the server logs `serving.console_origins
-    is empty: no session can be granted the operator role`, and every console
-  session is a viewer. To get the role, add to the
+  them. If an edited `live.yaml` has no such key, the server logs
+  `serving.console_origins is empty: no session can be granted the operator
+    role`, and every console session is a viewer. To get the role, add to the
   `serving:` section (each entry must also be in `allowed_origins`):
 
   ```yaml
@@ -308,30 +297,29 @@ new package changes that file too, `apt` asks which version to keep.
     - "http://127.0.0.1:8080"
     - "http://localhost:8080"
   ```
-
-  Downgrading with `network_probes` set: delete that line too (see
-  [Active probes](/docs/guides/network#active-probes)).
 </Callout>
 
 ### Calibration board [#calibration-board]
 
 The default camera-pose board is a ChArUco board of 4 × 6
 squares of 105 mm, with 79 mm markers, dictionary `DICT_4X4_50`. The
-package's `live.yaml` names no board, so the server uses the default. The
-**Camera pose** screen shows the board the server expects; print that one.
-To use another board, set `calibration.board` in
-`/etc/orbbec-streamer/live.yaml` or on the console's **Board** screen; see
-[Camera pose calibration](/docs/server/camera-calibration#configuration)
-for the keys. A camera-pose calibration you already committed stays valid;
-the board matters only for the next run.
+package's `live.yaml` names no board, so the server uses the default.
+
+* The **Camera pose** screen shows the board the server expects; print that
+  one.
+* To use another board, set `calibration.board` in
+  `/etc/orbbec-streamer/live.yaml` or on the console's **Board** screen; see
+  [Camera pose calibration](/docs/server/camera-calibration#configuration)
+  for the keys.
+* A committed camera-pose calibration stays valid; the board matters only for
+  the next run.
 
 ## Remote viewers on the LAN [#remote-viewers-on-the-lan]
 
-Browsers on other computers in the same LAN can view
-the cameras. It is off by default: the page and the server listen on the
-server PC only. It works from a Windows PC with Chrome, with the browser
-workaround below. The
-Operator Console stays on the server PC; a LAN viewer never gets the
+Browsers on other computers in the same LAN can view the cameras. It is off
+by default: the page and the server listen on the server PC only. It works
+from a Windows PC with Chrome, with the browser flag below. The Operator
+Console stays on the server PC; a LAN viewer never gets the
 [operator role](/docs/operator#the-operator-role).
 
 The steps are in `/usr/share/orbbec-streamer/lan/LAN-VIEWERS.md` on the
@@ -374,8 +362,8 @@ server PC. In short:
   Chrome and Edge refuse the video connection (port 4443) when its certificate
   comes from the installation's own certificate authority, even after you
   trust it. The page on port 8443 loads, but connecting stays at `Opening
-  handshake failed`. Until a fix ships, close every window of the browser on
-  the viewer, then start it with this flag (on Windows, press Win+R and paste
+  handshake failed`. Chrome needs this flag: close every window of the browser
+  on the viewer, then start it with the flag (on Windows, press Win+R and paste
   the line). Replace both `<server-LAN-IP>` with the server PC's LAN address,
   and use that same address in the browser, not the host name:
 
@@ -386,12 +374,10 @@ server PC. In short:
   For Edge, use `msedge.exe` instead of `chrome.exe`.
 </Callout>
 
-The page server doesn't serve the Operator Console to other
-computers: `https://<server-hostname>.local:8443/operator` answers `404`.
-Use the console on the server PC.
-
-The page server's certificate is renewed with the others, and the page
-server picks up the renewed certificate by itself.
+The page server doesn't serve the Operator Console to other computers:
+`https://<server-hostname>.local:8443/operator` answers `404`. Use the
+console on the server PC. The page server's certificate is renewed with the
+others and picked up by itself.
 
 To turn it off, remove the drop-in, set `lan_viewers: false` and
 `listen_address` back to `127.0.0.1:4443`, and restart both services.
@@ -402,13 +388,13 @@ To turn it off, remove the drop-in, set `lan_viewers: false` and
   keeps your config, certificates and `/var/lib/orbbec-streamer`.
 * `sudo apt purge orbbec-streamer` also removes the configuration and
   certificates the package created in `/etc/orbbec-streamer`, and
-  `/var/lib/orbbec-streamer`, including the engine cache and calibration.
+  `/var/lib/orbbec-streamer`, including the engine cache and calibration,
+  and any `*.dpkg-old` and `*.dpkg-dist` copies left by upgrade questions.
   Files you added to `/etc/orbbec-streamer` by hand stay, and so does the
-  folder. Purge also removes `*.dpkg-old` and `*.dpkg-dist`
-  copies left by earlier upgrade questions. The certificates include the
-  local certificate authority with its private key. A later install
-  makes a new one, so every LAN viewer must trust it again; `remove` keeps
-  it.
+  folder.
+* The certificates include the local certificate authority with its private
+  key. After a purge, a later install makes a new one, so every LAN viewer
+  must trust it again; `remove` keeps it.
 
 Both keep the `orbbec-streamer` user and group. The NVIDIA packages stay
 installed; `sudo apt autoremove` offers to remove them.
@@ -430,12 +416,13 @@ and `--print` lists what it would collect without collecting it.
 
 The archive holds the package and system versions, the machine check, the
 services' status and logs, `live.yaml`, `tls.conf`, the public certificate
-data and the newest gateway crash files. It never holds keys,
-the contents of `/etc/orbbec-streamer/tls`, calibration or placement
-files, or engines. Host names, IP and MAC addresses, e-mail addresses, your
-user name and configured camera serial numbers are masked, but the masking
-is pattern based: read the files before you send them. `MANIFEST.txt` lists
-every file and what was masked.
+data and the newest gateway crash files. It never holds keys, the contents
+of `/etc/orbbec-streamer/tls`, calibration or placement files, or engines.
+
+Host names, IP and MAC addresses, e-mail addresses, your user name and
+configured camera serial numbers are masked, but the masking is pattern
+based: read the files before you send them. `MANIFEST.txt` lists every file
+and what was masked.
 
 ## Troubleshooting [#troubleshooting]
 

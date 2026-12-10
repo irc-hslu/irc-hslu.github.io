@@ -1,3 +1,274 @@
+# Changelog (https://irc-hslu.github.io/orbbecstreamer/docs/changelog)
+
+
+
+Newest first. To upgrade, see [Upgrade](/docs/getting-started/install-package#upgrade).
+
+**Downgrading:** an older server refuses to start with config keys it doesn't
+know. Before you downgrade, delete the keys the older version doesn't know
+(each section lists them). The server and the gateway are replaced
+together: never copy either binary between versions.
+
+## Unreleased (next release) [#unreleased-next-release]
+
+* **Webcams (2D cameras):** a USB webcam can be a server's camera
+  (`vendor: "uvc"`, always the only camera of its server). It streams a flat
+  picture (`depth_source: none`, the default) or a point cloud with depth
+  estimated on the GPU from the colour image (`depth_source: estimated`,
+  shown as **Estimated depth**). Estimated depth needs the webcam's
+  intrinsics: `intrinsics_path` or `horizontal_fov_deg`. The first start
+  builds the model engine (about 3 minutes, once).
+  `orbbec_streamer --uvc-test` checks that the server sees the webcam.
+  The Operator Console names each camera's depth source (**Measured depth**,
+  **Estimated depth**, **Colour only (no depth)**).
+* **Depth models included:** MoGe-2 ViT-S and Depth Anything V2 Metric
+  Hypersim Small ship as ONNX files in
+  `/usr/share/orbbec-streamer/models/mono-depth/`, with their licences. The
+  package is larger because of them.
+* **Placement** in the Operator Console (`/operator/placement`) puts a
+  camera, such as a webcam, into the shared world.
+* **LAN viewers work in Chrome without the flag:** remote viewers get the
+  hash-pinned WebTransport certificate, so the `--origin-to-force-quic-on`
+  workaround is no longer needed.
+* **Default server id** is `orbbec-streamer@<host>` (or `@<host>:<port>` off
+  the default port), so two servers on one host no longer collide.
+* **Fixes:** the gateway retries a failed certificate reload; a failed
+  estimated-depth solve is counted instead of sending an all-zero frame; the
+  console shows lock refusals on every screen, no longer flags the Femto
+  Bolt's normal drop rate, and keeps **Stop** available while its own start
+  is pending; viewers no longer freeze a bundle when a frame read is slow,
+  free GPU memory after a render failure, and remember removed discovered
+  servers.
+* **Upgrade:** 0.1.7 and earlier upgrade in place. No packaged configuration
+  changed, so apt asks no questions. Webcam camera ids change format
+  (`uvc:Logitech BRIO/72E9FCD0` becomes `uvc:Logitech-BRIO-72E9FCD0`), so
+  viewer or console state kept per camera id may reset once.
+* **Downgrade to 0.1.7:** works for Femto Bolt rigs. 0.1.7 has no webcam
+  support: restore a Femto Bolt `live.yaml` first.
+* After upgrading straight from a 0.1.0 pre-release (poc.9 or earlier), or
+  after removing (not purging) 0.1.4 or earlier and installing again, enable
+  the services by hand: `sudo systemctl enable --now orbbec-streamer`.
+
+## v0.1.7 (2026-10-28) [#v017-2026-10-28]
+
+* **Pose drift warning:** while the cameras stream, the server compares each
+  camera pair with a baseline it takes itself after a 40-minute warm-up. The
+  **Camera pose** screen and the server card show **Drift ok**, **Drift
+  suspected** or **Drift not monitored**. It only warns; nothing is
+  recalibrated by itself. The thresholds (5 mm / 0.3°) are provisional.
+* **Auto-calibrate (no board):** an operator can refine the camera poses from
+  the scene itself. It commits only what passes its checks.
+* **Camera-pose calibration on the real rig:** a camera pair is solved from
+  the depth of all shared board views together (4.67 mm / 0.51 px on two
+  Femto Bolts). A run needs 5 board views instead of 20.
+* **End-to-end latency** (capture to screen, median and p95) in the preview
+  stats strip.
+* **WebXR** (off unless enabled): on a slow headset the session lowers detail
+  step by step. Tested only in simulation.
+* **Fixes:** the preflight accepts a newer CUDA minor; the page server finds
+  the transport through `transport.json`; `orbbec-tls` and the renewal timer
+  behave correctly after an interrupted remove.
+* **Upgrade:** from 0.1.6 in place, with no questions. Camera poses from
+  0.1.6 stay valid; recalibrating is optional. From 0.1.5 or earlier, see
+  v0.1.6.
+* **Downgrade to 0.1.6:** works. It ignores `camera-pose.drift-baseline.json`
+  and `pose-refine.report.json` next to the pose. Delete any setting 0.1.6
+  doesn't know first. If you set `network_probes`, delete that line too (see
+  [Active probes](/docs/guides/network#active-probes)).
+
+## v0.1.6 (2026-10-22) [#v016-2026-10-22]
+
+The calibration release.
+
+* **Calibration board** can be changed on the Operator Console's **Board**
+  screen (saved in `/var/lib/orbbec-streamer/calibration/board.json`). An
+  invalid board in the config falls back to the default board.
+* **Live feedback while calibrating:** camera tiles with the detected board
+  corners, why views are rejected and why a run is stuck. A view needs only
+  two cameras to see the board, held still for about 0.3 s.
+* **All cameras solved together,** with quality figures, advisories and a
+  saved report per calibration kind.
+* **Floor step** (Operator Console wizard and **Calibration → Floor**): fits
+  the floor and proposes a placement with the floor at height 0. The viewer
+  has **Show floor** and **Pitch**, **Roll** and **Height**. Saved in
+  `/var/lib/orbbec-streamer/calibration/floor.json`.
+* **Lens correction** of depth and aligned colour on the GPU. A camera with
+  an unsupported lens model streams unrectified, with a warning.
+* **Cleaner edges, on by default:** no colour bleeding onto background depth,
+  flying pixels removed, and an edge-aware depth filter that no longer fills
+  holes (about 0.06 ms per camera).
+* **Only the operator changes setup** (protocol change 0048): taking the
+  setup lock and running calibrations need the operator role. Viewers,
+  including LAN viewers, see why setup is off. The page server no longer
+  serves the Operator Console to the LAN.
+* **Fixes:** live video no longer stops after a depth-range commit followed
+  by a capture reopen; capture reopens after a damaged or deleted
+  `camera-pose.json`; a calibration started during a profile switch is
+  refused (`rig-restarting`).
+* **Known issue:** with person segmentation on (`mask.backend: rvm`, the
+  default), only the 640×576 depth profiles work. Other depth sizes (320×288,
+  1024×1024) need `mask.backend: fill_all`.
+* **Upgrade:** from 0.1.5 and earlier in place. The packaged `live.yaml`
+  changed, so apt asks about it if you edited yours; keep your version.
+* **Downgrade to 0.1.5:** works with the packaged `live.yaml`. 0.1.5 refuses
+  settings new in 0.1.6 (for example `processing.seam_filter_enabled`,
+  `processing.bilateral_fill_holes`, `processing.mask_foreground_threshold`):
+  remove any you added.
+
+## v0.1.5 (2026-10-21) [#v015-2026-10-21]
+
+A packaging and certificate hotfix; the server, gateway and clients are as
+in 0.1.4.
+
+* **Certificate renewal no longer stops silently** on a PC whose clock is not
+  NTP-synchronised. Once certificates exist, renewal runs while the clock is
+  plausible. Otherwise it waits; once the clock is right, run
+  `sudo /usr/lib/orbbec-streamer/tls/orbbec-tls --allow-unsynced renew`. The
+  first certificate setup still needs a synchronised clock.
+* **A damaged certificate or key file is issued again** on the next renewal.
+  A damaged certificate authority stops renewal with a message naming
+  `sudo /usr/lib/orbbec-streamer/tls/orbbec-tls regenerate-ca --yes`; LAN
+  viewers then trust the new authority again.
+* **`regenerate-ca` works after a wrong clock.**
+* **LAN viewers get the renewed page certificate;**
+  `sudo systemctl reload orbbec-streamer-web` works.
+* **A failed server reload is retried** on every renewal run.
+* **Remove, then install, works like a first install:** the server is enabled
+  and started (cameras closed).
+* **Your disabled services stay disabled** across upgrades.
+* **Purge leaves no configuration behind,** including `*.dpkg-old` and
+  `*.dpkg-dist` files.
+* **Upgrade:** from 0.1.4 and earlier in place; apt asks nothing.
+* **Downgrade to 0.1.4:** works, but 0.1.4 turns the three services back on
+  and lacks the renewal fixes.
+
+## v0.1.4 (2026-10-21) [#v014-2026-10-21]
+
+* **Blending in the WebGL2 view, on by default:** overlapping cameras are
+  blended as on WebGPU. It turns itself off with software rendering, a GPU
+  without 16-bit float targets, or when blending takes more than 40 % of the
+  frame time for 2 s. **Blend anyway** in the View section turns it back on.
+* **Stricter stream checks in the client:** a video stream whose codec string
+  doesn't match is not decoded, and the card says why. A skipped or repeated
+  metadata revision makes the client ask for a fresh snapshot.
+* **Old debug recordings are refused:** recordings made by v0.1.0-poc.5 or
+  older. Recordings from poc.6 and later play.
+* **New default calibration board:** ChArUco 4×6 squares, 105 mm squares,
+  79 mm markers, `DICT_4X4_50`.
+  `/usr/lib/orbbec-streamer/bin/orbbec_streamer --print-charuco-board board.png`
+  prints it as a 300 dpi PNG. To keep a board printed from the earlier
+  default (7×5, 80 mm), set `calibration.board` in `live.yaml`:
+  `squares_x: 7`, `squares_y: 5`, `square_length_m: 0.08`,
+  `marker_length_m: 0.06`, `dictionary: DICT_5X5_100`.
+* **The real board in the Operator Console:** the camera-pose screen shows
+  the configured board's artwork with a print-ready SVG download at physical
+  size. Print at 100 % and measure a square before calibrating.
+* **Depth calibration plot** entry in the console's navigation.
+* **Calmer sync status with two or more cameras:** a skipped frame slot counts
+  once, against that camera. `degraded` now means a camera's own drops exceed
+  1 % over 30 s, or 3 fall within 10 s, or its jitter is above tolerance.
+* **WebXR** (experimental, off): three VR panel toggles that did nothing are
+  hidden. Checked only on an emulated headset.
+* **Upgrade:** from 0.1.3 and earlier in place; apt asks nothing.
+* **Downgrade to 0.1.3:** works; the WebGL2 view draws the nearest point
+  again and the old default board returns.
+
+## v0.1.3 (2026-10-18) [#v013-2026-10-18]
+
+* **Camera-pose calibration is no longer mirrored in Y:** the server sends
+  each camera's pose with +Y up. Only multi-camera setups with a calibrated
+  pose were affected; a placement chosen on a mirrored scene may need
+  placing again.
+* **`orbbec-console` finds the server by itself again:** `transport.json`
+  carries the fields the console reads, so `--server`/`--cert-hash` is not
+  needed.
+* **Hardware check:** `orbbec-streamer-preflight` warns (never fails) below
+  the recommended server hardware: `floor-gpu`, `floor-cpu`, `floor-ram`.
+* **Clearer connection problems in the client,** with a tip, retries at least
+  1 s apart, and the network rate and round-trip time on the server card.
+* **The 3D view falls back to WebGL2** when WebGPU is software-only or fails
+  at its first frame, with a **What to do** link. A video decoder that fails
+  switches that stream to the built-in WebAssembly decoder.
+* **Up to 16 video decoders per viewer** (colour and depth for 8 cameras),
+  up from 8. Provisional: measured on stand-in hardware.
+* **The 3D view recovers after a lost graphics context** (WebGL2).
+* **Server logs** placement commits and per-session media drops.
+* **WebXR** (experimental, off): VR viewing for Apple Vision Pro and Meta
+  Quest 3/3S, checked only on an emulated headset.
+* **Downgrade to 0.1.2:** works, but brings back mirrored poses and the
+  console needing `--server`/`--cert-hash`.
+
+## v0.1.2 (2026-10-17) [#v012-2026-10-17]
+
+* **Network page** (`/operator/network`, operators only) also shows, per
+  session, the media rate the server hands to the connection.
+* **Path estimate without probe traffic:** the client times large media
+  records as they arrive, a lower bound of the path's capacity.
+* **Active probes complete but off by default** (`serving.network_probes:
+  false`). Leave the key off; it is for two-host measurements only.
+* **Two servers on one PC work with real cameras:** a server opens only its
+  own cameras. Checked on two Femto Bolts, one server per camera.
+* **Operator Console fixes:** the header shows the negotiated protocol
+  version; a secondary camera that doesn't report its sync signal is no
+  longer shown as Degraded; the Colour and Depth tiles no longer show a stale
+  "Points drawn" count.
+* **Downgrade to 0.1.1:** no config change. Going back to 0.1.0 or earlier:
+  first remove an uncommented `network_probes` line; those versions refuse it
+  at start.
+
+## v0.1.1 (2026-10-16) [#v011-2026-10-16]
+
+* **Passive network sensing** (protocol 1.2): client and server estimate the
+  network path from the traffic already flowing and exchange a report about
+  once a second. The Network page shows it. Nothing acts on it yet.
+* **More robust clients:** a stream type the client doesn't know is ignored
+  instead of dropping the session.
+* **Operator Console:** the server name menu has About and Copy details.
+* **`live.yaml`:** the packaged file gains a commented-out `network_probes:
+  false` line. If you edited yours, apt asks on upgrade: keep your version.
+* **Downgrade to 0.1.0 and earlier:** servers poc.9 and earlier refuse
+  `serving.lan_viewers` (`Unsupported serving key: lan_viewers`); delete that
+  line.
+
+## v0.1.0 (2026-10-16) [#v010-2026-10-16]
+
+The first complete release: install one package, start the cameras,
+calibrate, and view the fused 3D stream in a browser.
+
+* One package for Ubuntu 26.04 with an NVIDIA GPU: the server, the page
+  server with the browser client and the Operator Console, `orbbec-console`,
+  a preflight check, a support report, a per-install certificate authority
+  with automatic rotation, udev rules and an operator group.
+* Install starts the server with the cameras closed. Upgrades keep the
+  service state, `live.yaml` edits, calibration and the engine cache.
+* Calibration from the Operator Console: depth range, and camera pose for
+  several cameras with a ChArUco board.
+* Several cameras with hardware sync, and several servers in one view.
+* Remote viewers on the LAN (opt-in).
+* Browser decoding with WebCodecs, or the bundled WebAssembly HEVC decoder
+  where the browser has no exact hardware path.
+
+## v0.1.0 proof-of-concept builds [#v010-proof-of-concept-builds]
+
+Pre-releases for evaluation, before v0.1.0 (2026-10-05 to 2026-10-15):
+poc.1 to poc.11 and rc.1.
+
+* **poc.1 to poc.6** were built by hand, server PC only. The engine was built
+  by hand until poc.6, which builds it on the first start.
+* **poc.4:** installing no longer starts the cameras.
+* **poc.5:** the depth-quantization revision persists across restarts.
+* **poc.9:** cameras start closed; **Start cameras** on the page. The
+  Operator Console arrives, with the operator role and
+  `serving.console_origins`.
+* **poc.10:** **Start cameras** from the Operator Console; install starts the
+  server with the cameras closed; several servers in one view; remote viewers
+  on the LAN.
+* **poc.11:** camera-pose calibration in the Operator Console.
+* **rc.1:** release candidate for v0.1.0; no product changes from poc.11.
+* **Downgrading to poc.9 or earlier:** delete `serving.lan_viewers` from
+  `live.yaml` (poc.8 and earlier also `serving.console_origins`).
+
+
 # 2D cameras (https://irc-hslu.github.io/orbbecstreamer/docs/client/2d-cameras)
 
 
@@ -14,9 +285,28 @@ The picture is drawn on WebGPU and on WebGL2, which VR uses. In VR it is not dim
 
 A camera whose depth is estimated from a single colour image draws a normal point cloud. Its row in the server card's **Layout** list carries the mark **Estimated depth**. The row says in brackets that the depth comes "from a single colour image; less accurate than measured depth".
 
+## Place a 2D camera against the depth cameras [#place-a-2d-camera-against-the-depth-cameras]
+
+A webcam server starts with a placement you set by hand. **Align to depth cameras** does it from the pictures: it compares the webcam's estimated point cloud with the point clouds of the depth servers that are already placed, and moves the webcam's placement to where the two fit.
+
+1. Place the depth servers first, then open the setup workspace of the webcam server and go to **Placement**.
+2. Put the webcam roughly where it is, within about 0.3 m and 10 degrees (**Edit**, then the fields or **Move in 3D**). The fit starts from the open draft, or from the server placement when there is no draft. From further away it may refuse ("too far off to align from"), or land on a wrong pose that still looks like a good fit, so always check the result before you commit.
+3. Select **Align to depth cameras**. It reads the clouds, then shows how far it **moved** and **turned** the camera, the **fit** (RMS of the points that agree, in cm) and the **overlap** (share of the webcam's points within 5 cm of a depth camera's points).
+4. The result is a **draft**. Look at it in the 3D view, change it by hand if you like, then **Commit**. Nothing is sent before that, and a draft you changed while it was running is not overwritten.
+
+The action appears only for a server whose cameras all have estimated or no depth and at least one has estimated depth, and only while another placed server with measured depth is connected. A server with only `none` cameras has no point cloud, so it does not get the action: place it by hand. It needs the WebGPU engine, because the clouds are read back from the GPU; on WebGL2 and in VR the button says so.
+
+**Scale.** Estimated depth has no reliable metric scale, so the fit solves one as well. A placement has no scale (it is rigid, and the contract has no field for one), so the draft takes the position and rotation only, and the result says how far the estimate looked off (for example "about 25 % too far"). Points of this camera stay at the estimate's scale. If the number is large, look at the camera's depth model.
+
+It refuses, and changes nothing, when the two views share too little (aim the camera at some of the same walls and floor), when a cloud has too few points, or when the fit does not settle (place the camera roughly by hand first). **Cancel** stops it at any time; a reconnect during the run also drops it.
+
+**Checked on simulated data only.** The accuracy was measured on a synthetic room (floor, two walls and a box) seen by a depth camera and a 2D camera with a known pose error, a depth scale error of 0.6 to 1.6 and noise: the camera landed within 1 cm and 0.2 degrees in 15 runs. No real webcam server and no real room has been tried. Real estimated depth has larger and structured errors, so check the draft before you commit.
+
 ## Try it [#try-it]
 
 The client is tested against the mock server only. No server with a real webcam exists yet, so everything on this page is simulated. In the development build, open the client with `?mockDepthSource=none` or `?mockDepthSource=estimated`, then select **Add mock server**. The mock has one camera with that source. The `none` mock shows the reference colour picture as a flat rectangle, and the `estimated` mock shows the reference point cloud with the mark.
+
+With `?mockDepthSource=estimated`, **Align to depth cameras** uses a simulated room instead of the GPU and is labelled **SIMULATED**. Add a second, ordinary mock server (it counts as the depth camera) and place the webcam mock roughly first, because the simulated room is not where the mock sits.
 
 See [mock server](/docs/client/developer/mock-server) for the other mock switches.
 
@@ -218,7 +508,7 @@ It refines poses that are already valid; it does not replace the first calibrati
 4. While it runs, the section shows how many windows were accepted and rejected, with the last reason for a rejection; a line per pair of cameras (the first few, then **+N more**); and, once the server has tried a solve, the candidate it reached. Nothing is in force yet.
 5. When the run is solved, the chip reads **solved, awaiting commit** and **Commit** appears next to **Cancel**. Select **Commit** to keep the result, or **Cancel** to throw it away.
 
-After **Commit**, the chip reads for example **valid · r4**, and two lines under it describe the committed refinement: how closely the surfaces agree and how closely neighbouring cameras agree, and how many cameras were refined and by how much the held-out fit improved. Amber boxes under them list advisories, each with **Next:** and what to do about it.
+After **Commit**, the chip reads **valid**, and two lines under it describe the committed refinement: how closely the surfaces agree and how closely neighbouring cameras agree, and how many cameras were refined and by how much the held-out fit improved. Amber boxes under them list advisories, each with **Next:** and what to do about it.
 
 Poses that came from a refinement have no board quality report; the camera-pose step says so in an advisory.
 
@@ -274,7 +564,7 @@ HEVC is the video format the servers send. At startup the client also checks tha
 3. If an **i** button follows the chips, select it for the renderer notes, for example `WebGPU not supported`.
 4. Add a server or play a recording. If the browser can’t decode that server’s video, its card shows a **Setup and control only** chip.
 
-<img alt="The header: OrbbecStreamer, the protocol version, the theme button, and the green WebGPU and WebCodecs chips" src="__img0" />
+<img alt="The header: OrbbecStreamer, the theme button, and the green WebGPU and WebCodecs chips" src="__img0" />
 
 With WebGL2, the **View** section says whether it blends; see [Switch blending on or off](/docs/client/viewer#switch-blending-on-or-off). When something is missing:
 
@@ -380,7 +670,7 @@ The measured floor is a plane. Nothing moves when you commit it. To bring the cl
 4. While it runs, a line shows the best candidate so far: its residual in mm, its inlier share, and how many frames it used, in the form `candidate … mm, … % inliers (… of … frames)`. Nothing is in force yet.
 5. When the run is solved, **Commit** appears next to **Cancel**. Select **Commit** to keep the floor, or **Cancel** to throw the run away.
 
-After **Commit**, the chip reads for example **valid · r2**, and the numbers below it are those of the committed floor:
+After **Commit**, the chip reads **valid**, and the numbers below it are those of the committed floor:
 
 | Number           | Meaning                                                                                                                      |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -390,7 +680,7 @@ After **Commit**, the chip reads for example **valid · r2**, and the numbers be
 | **tilt**         | The angle between the floor and level in the scene, with the server’s placement applied.                                     |
 | **height**       | The floor’s height above the scene’s ground, with the placement applied, in mm.                                              |
 
-The server card shows a **Floor** chip next to **Pose** and **Depth**, for example **Floor valid · r2** or **Floor stale**.
+The server card shows a **Floor** chip next to **Pose** and **Depth**, for example **Floor valid** or **Floor stale**.
 
 ## When it fails [#when-it-fails]
 
@@ -438,7 +728,7 @@ See also [Show the floor](/docs/client/what-you-can-tweak#view-section) in the 3
 
 The server sends depth as a video in which each pixel is one of 1024 codes, and the client turns each code back into a distance. A depth-quantization calibration measures the depths your cameras see and produces a new code-to-distance mapping, called a **result**. The result comes into force only when you commit it, and then every client uses it.
 
-Each calibration section in the setup view has a state chip, for example **valid · r3**: the state (`missing`, `valid`, `stale`, `running` or `failed`) and the revision in force. Hover over it for the server’s message. Only depth quantization works in the client today. A solved run stays **running** until you commit it; the server sends a result only when you commit or when the run fails.
+Each calibration section in the setup view has a state chip, for example **valid**: the state (`missing`, `valid`, `stale`, `running` or `failed`). Hover over it for the revision in force and the server’s message. Only depth quantization works in the client today. A solved run stays **running** until you commit it; the server sends a result only when you commit or when the run fails.
 
 ## Depth quantization [#depth-quantization]
 
@@ -2481,7 +2771,7 @@ Editing and committing a placement need the operator role, which the server give
 ## Start a draft [#start-a-draft]
 
 1. On the server’s card, select **Set up**. See [Set up a server](/docs/client/setup-workspace).
-2. Scroll to **Placement**, below the calibration sections. Its anchor chip, for example **anchor-dev · r1**, names the anchor and revision; **translation** and **rotation** show the server’s placement now.
+2. Scroll to **Placement**, below the calibration sections. Its anchor chip, for example **anchor-dev**, names the anchor (hover for the revision); **translation** and **rotation** show the server’s placement now.
 3. Select **Edit**. A **Draft** chip appears; hover over it for the revision your draft starts from. **Unchanged** turns **Changed** once you edit.
 
 ## Edit the draft with numbers [#edit-the-draft-with-numbers]
@@ -2904,7 +3194,7 @@ Every server and recording gets a card under **Servers**. A server whose cameras
    * the server’s own setup task, such as **Building the foreground model engine: 42%**, **starting**, or **Opening cameras failed** with the reason: shown while the server prepares to stream.
    * While the cameras are closed or failed: **N of M cameras found** (the cameras the server is set up for that it can see right now), and for **Camera start failed** the server’s own reason, for example `Orbbec property 1038 error`.
 4. **Boxes**, only when they apply: `conflict: …` when another card already shows this server, and a close box when the last connection ended. The close box starts with a short reason in bold, such as **Connection refused.** or **This client fell behind.**, then what to do, then `last close: …` with the raw reason. See [Close messages](/docs/client/add-a-server#close-messages).
-5. **Calibration chips**: **Pose**, **Depth** and **Network**, each with its state (`missing`, `valid`, `stale`, `running` or `failed`) and revision, for example **Pose valid · r1**. Amber or red means the server can’t stream until it’s fixed; **Network** never stops streaming.
+5. **Calibration chips**: **Pose**, **Depth** and **Network**, each with its state (`missing`, `valid`, `stale`, `running` or `failed`), for example **Pose valid**. Hover over a chip for the revision and the server’s message. Amber or red means the server can’t stream until it’s fixed; **Network** never stops streaming.
    * When the server reports calibration quality and any calibration has advisories, an amber chip such as **2 advisories** follows. Hover over it, or press **Tab** to reach it, for each advisory and what to do next. See [What the server tells you](/docs/client/setup-workspace#what-the-server-tells-you-and-what-to-do-next).
    * **Drift chip**, only when the server watches for moved cameras: **Drift ok**, **Drift suspected** or **Drift not monitored**. See [The drift chip](#the-drift-chip).
 6. **Strip**:
@@ -2940,13 +3230,14 @@ When **Shared** updates are off and another client changes something, a box read
 
 Select **Details** to unfold the full status:
 
-<img alt="The card with Details open: Source mock mock://…; Lock unlocked; Calibration camera-pose valid revision 1, depth-quantization valid revision 1, network missing revision 0; Layout per-camera with bundle-cam0; Counts; Network min RTT and budget; Shared with the Receive updates switch" src="__img2" />
+<img alt="The card with Details open: Source mock mock://…; Lock unlocked; Calibration camera-pose valid revision 1, depth-quantization valid revision 1, network missing revision 0; Decoder colour and depth; Layout per-camera with bundle-cam0; Counts; Network min RTT and budget; Shared with the Receive updates switch" src="__img2" />
 
 | Row             | What it shows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Source**      | The full address, for example `webtransport https://…` or `mock mock://…`. The card’s title and the line under it are cut when they are long.                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | **Lock**        | `unlocked`, `held by this client, expires in 12 s`, or `held by <name> (…), last announced expiry in 9 s`                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | **Calibration** | Each calibration’s state, revision and the server’s message                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **Decoder**     | How each channel is decoded: `colour: browser decoder` (the browser’s own decoder, which may use hardware), `depth: built-in decoder` (the client’s own software decoder), `checking` while the browser is tested, or `not available`; hover over `not available` for why. Shown while the server is connected and sends video.                                                                                                                                                                                                                                        |
 | **Layout**      | `per-camera` or `concatenated`, then one row per bundle, for example `bundle-cam0: 1 camera, available; ready, drawing`                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | **Counts**      | `decoded`, `uploaded`, `dropped` and `streams` for this connection. Bundles the client stopped receiving don’t count as streams. When the client discarded records before decoding (before the decoder was ready, while waiting for a keyframe, with a full decode queue, or for an undecodable channel), `· N records discarded before decode` follows. It is absent at zero. Records the stream layer dropped while waiting for a keyframe, or read and dropped after you stopped receiving a bundle or after the server changed its metadata, aren’t in this count. |
 | **Network**     | `min RTT`, and the server’s budget, for example `active 40.0 Mbit/s, server maximum 100.0 Mbit/s, safe for this client 35.0 Mbit/s, network compatible`. With network sensing, also `estimated rate: at least 47.0 Mbit/s (server, medium confidence)` and `smoothed RTT: 1.90 ms (server, medium confidence)`; `server` or `client` says whose measurement it is, and `, path capacity` follows a rate the measurement trusts as the link’s capacity.                                                                                                                 |
@@ -2973,6 +3264,10 @@ When the server watches whether a camera has moved since the last calibration, t
 | **Drift not monitored** | The server isn’t watching, or can’t in this scene. The sentence says why, for example that it needs person segmentation, that the cameras are still warming up, or that the shared view is too flat.                                            |
 
 The sentence also names the pair of cameras with the largest movement since the baseline, in millimetres and degrees, when the server reports it. It is an observation, not a failure: the card keeps streaming.
+
+## While the card waits [#while-the-card-waits]
+
+A spinner and a few words appear under the title while the card waits for something: **Connecting**, **Opening cameras**, **Closing cameras**, the name of a setup step the server is running, **Starting the stream**, **Starting the decoder**, or **Waiting for the first frame** (the server streams, nothing is drawn yet). The line goes away when the wait ends. With reduced motion switched on in your system, the spinner stands still; the words stay.
 
 ## Status chips [#status-chips]
 
@@ -3611,19 +3906,22 @@ and at least one Orbbec camera connected:
    cameras**. Opening the cameras can take up to a minute.
 
 **Expected result:** the card connects and shows the server's state and
-calibration chips. With one camera, the point cloud appears: the
-server writes the camera's identity pose at its first start, so there is no
-setup step. Several cameras need a camera-pose calibration with a ChArUco
-board first, in the Operator Console (see
-[Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses)); this
-is validated only on one lab rig. Until then the
-card shows the server needs setup and no point cloud. How much CPU the
-decoder needs depends on the PC; see
-[Check your browser](/docs/client/browser-requirements). If the card shows **Server
-or camera not running**, start the server as in step 1 and connect a
-camera; the card then connects by itself. For other problems, and for
-typing the address and certificate hash by hand, see
-[Add a server](/docs/client/add-a-server).
+calibration chips.
+
+* **One camera:** the point cloud appears. The server writes the identity
+  pose at its first start, so there is no setup step.
+* **Several cameras:** the card shows the server needs setup, with no point
+  cloud, until you calibrate the camera poses with a ChArUco board in the
+  Operator Console (see
+  [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses)).
+  This is validated only on one lab rig.
+* **Server or camera not running:** start the server as in step 1 and
+  connect a camera; the card then connects by itself. For other problems, and
+  for typing the address and certificate hash by hand, see
+  [Add a server](/docs/client/add-a-server).
+
+How much CPU the decoder needs depends on the PC; see
+[Check your browser](/docs/client/browser-requirements).
 
 The [Operator Console](/docs/operator) at
 `http://127.0.0.1:8080/operator` connects the same way. Its
@@ -3670,11 +3968,10 @@ and at least one attached Orbbec camera.
 
     The terminal redraws a rate table roughly every 5 seconds. After the
     warm-up, every stage should reach your configured frame rate with 0 drops.
-    See [Read the telemetry](/docs/server/telemetry) for what each line means,
-    and [Run the server](/docs/server/running#expected-result) for a full
-    worked log.
+    See [Read the telemetry](/docs/server/telemetry) for each line and
+    [Run the server](/docs/server/running#expected-result) for a worked log.
 
-    Stop it with `Ctrl+C` when you're done; it shuts down cleanly.
+    Stop it with `Ctrl+C`; it shuts down cleanly.
   </Step>
 
   <Step>
@@ -3691,14 +3988,18 @@ and at least one attached Orbbec camera.
   <Step>
     ## Optional: preview it in the client [#optional-preview-it-in-the-client]
 
-    The browser client can also play back the server's debug recording, without
-    a server. The server writes `manifest.json` at the top of `debug/live/`, and the client opens that folder. In the
-    client, unfold **Open recording** under **Servers**, choose that folder (the one that holds `manifest.json`, not single files) under
-    **Recording folder (with manifest.json)**, or use **Browse for the folder…**,
-    then select **Play recording**. See
-    [Play a recording](/docs/client/playback) for the steps and the manifest
-    format. Desktop Chrome plays a recording, also on a Linux PC with an NVIDIA
-    GPU, where the client uses its built-in WebAssembly decoder; see
+    The browser client can play back the server's debug recording, without a
+    server. The server writes `manifest.json` at the top of `debug/live/`; the
+    client opens that folder:
+
+    1. In the client, unfold **Open recording** under **Servers**.
+    2. Choose the folder that holds `manifest.json` (not single files) under
+       **Recording folder (with manifest.json)**, or use **Browse for the
+       folder…**.
+    3. Select **Play recording**.
+
+    See [Play a recording](/docs/client/playback) for the manifest format.
+    Desktop Chrome plays a recording, also on a Linux PC with an NVIDIA GPU; see
     [Check your browser](/docs/client/browser-requirements).
   </Step>
 </Steps>
@@ -3795,14 +4096,12 @@ Nothing is built from source. To build from source instead, see
     `sha256sum` must print `orbbec-streamer_0.1.7-1_amd64.deb: OK`. The
     release lists its SHA-256 as `c7b6723a998727b0e13931f9154c2a81ae82e0a82373854a38dcb6f9020dea03`.
 
-    The release also carries the source of the segmentation model and a relink
-    kit for the client's video decoder, which the decoder's LGPL licence
-    requires. You don't need either to install.
+    The release page is in a private repository: only people with access can
+    download from there. There is no public download yet. The release also
+    carries the segmentation model's source and a relink kit for the client's
+    video decoder (an LGPL requirement); you don't need either to install.
 
-    The release page is in a private repository, so only people with access to
-    it can download from there. There is no public download yet.
-
-    The package version inside the file is `0.1.7-1`. The install:
+    The install:
 
     * creates the system user `orbbec-streamer`, the empty group
       `orbbec-operators` (see [Terminal console](/docs/operator/terminal-console#start-and-stop-without-sudo)), the state folder
@@ -3853,23 +4152,22 @@ Nothing is built from source. To build from source instead, see
     Every `FAIL` or `WARN` line is followed by a `fix:` line that says what to
     do. `--json` prints the same results as JSON.
 
-    Three more lines compare the PC with the recommended hardware
-    above: `floor-gpu`, `floor-cpu` and `floor-ram`. Below it they print `WARN`,
-    never `FAIL`, so the install goes ahead; the server may still run with
-    fewer cameras. `floor-gpu` rates only GeForce GPUs (RTX 30-series xx60 or
-    newer, with at least 8 GB of memory); for other GPUs it passes with `not
-    classified`.
+    Three more lines, `floor-gpu`, `floor-cpu` and `floor-ram`, compare the PC
+    with the recommended hardware above. Below it they print `WARN`, never
+    `FAIL`, so the install goes ahead. `floor-gpu` rates only GeForce GPUs (RTX
+    30-series xx60 or newer, with at least 8 GB of memory); other GPUs pass with
+    `not classified`.
   </Step>
 
   <Step>
     ## Wait for the first start [#wait-for-the-first-start]
 
-    Connect the cameras. The install has already started the
-    server. It starts with the cameras closed (idle) and waits until a client
-    asks it to open them; you do that in the next step. **The first start
-    builds the segmentation engine for your GPU**, whether the cameras are open
-    or not: about 3 minutes, once. Until
-    it's ready, frames pass through without background removal. Follow it with:
+    Connect the cameras. The install has already started the server, with the
+    cameras closed; you open them in the next step.
+
+    **The first start builds the segmentation engine for your GPU**, whether the
+    cameras are open or not: about 3 minutes, once. Until it's ready, frames pass
+    through without background removal. Follow it with:
 
     ```bash
     journalctl -u orbbec-streamer -f
@@ -3878,9 +4176,9 @@ Nothing is built from source. To build from source instead, see
     The engine is cached in `/var/lib/orbbec-streamer/engines` and rebuilt only
     when the GPU, TensorRT, the model or the number of cameras changes.
 
-    With one camera, the server writes the camera's identity pose at its first
-    start, so it needs no calibration. Several cameras need a
-    camera-pose calibration first; see [More than one camera](#more-than-one-camera).
+    One camera needs no calibration: the server writes its identity pose at the
+    first start. Several cameras need a camera-pose calibration first; see
+    [More than one camera](#more-than-one-camera).
   </Step>
 
   <Step>
@@ -3891,22 +4189,22 @@ Nothing is built from source. To build from source instead, see
     address or trust a certificate. The certificate rotates about every 6 days
     with no action from you.
 
-    The server's card reads **Cameras closed** until you
-    select **Start cameras**. The Operator Console has the
-    same button (see [Operator Console](/docs/operator#cameras-closed)). The server then opens the cameras, which can take
-    up to a minute, and stays open until the service stops. See
-    [Server card](/docs/client/server-card). To open the cameras at every
-    start instead, set `start_capture_on_launch: true` under `serving:` in
-    `/etc/orbbec-streamer/live.yaml` and restart the service.
+    * The server's card reads **Cameras closed** until you select **Start
+      cameras**. The Operator Console has the same button (see
+      [Operator Console](/docs/operator#cameras-closed)).
+    * The cameras take up to a minute to open and stay open until the service
+      stops. See [Server card](/docs/client/server-card).
+    * To open them at every start instead, set `start_capture_on_launch: true`
+      under `serving:` in `/etc/orbbec-streamer/live.yaml` and restart the
+      service.
 
-    The page shows the cameras' point cloud once the server is
-    streaming. On a Linux PC with an NVIDIA GPU the client decodes the video with
-    its built-in decoder, on the CPU; how much CPU
-    it needs depends on the PC (see
+    The page shows the cameras' point cloud once the server is streaming. On a
+    Linux PC with an NVIDIA GPU the client decodes the video with its built-in
+    decoder, on the CPU; how much CPU it needs depends on the PC (see
     [Check your browser](/docs/client/browser-requirements)).
 
-    The Operator Console is at [http://127.0.0.1:8080/operator](http://127.0.0.1:8080/operator). See
-    [Operator Console](/docs/operator).
+    The Operator Console is at
+    [http://127.0.0.1:8080/operator](http://127.0.0.1:8080/operator).
   </Step>
 </Steps>
 
@@ -3947,16 +4245,12 @@ Two or more cameras must be hardware-synchronised:
 
 4. Run `sudo systemctl restart orbbec-streamer`.
 
-5. Calibrate the camera poses with a printed ChArUco board: the one in
-   `calibration.board` of your `live.yaml`, or the default 4 × 6 board
-   (see [Calibration board](#calibration-board)). Do it in the
-   Operator Console; see
+5. Calibrate the camera poses with a printed ChArUco board (see
+   [Calibration board](#calibration-board)) in the Operator Console; see
    [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
-   Until then the
-   server stays in “needs setup” and sends no video. A run
+   Until then the server stays in “needs setup” and sends no video. A run
    needs 5 board views. This is validated only on one lab rig (two Femto
-   Bolts: 5 views, 0.10 px, 7.5 mm between the cameras). One
-   camera needs no calibration.
+   Bolts: 5 views, 0.10 px, 7.5 mm between the cameras).
 
 See [Configuration](/docs/server/configuration#sync) for every sync key.
 Without sync, the server refuses to start with several cameras:
@@ -3964,15 +4258,15 @@ Without sync, the server refuses to start with several cameras:
 
 ## Files and services [#files-and-services]
 
-| Path                                           | What it is                                                                                                                                                                                                                                                     |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/etc/orbbec-streamer/live.yaml`               | The server's config. On upgrade, `apt` asks whether to keep your edited version; see [Upgrade](#upgrade). See [Configuration](/docs/server/configuration).                                                                                                     |
-| `/etc/orbbec-streamer/tls/`, `tls.conf`        | Certificates and their settings                                                                                                                                                                                                                                |
-| `/var/lib/orbbec-streamer/`                    | Engine cache and calibration, and `crash/`, where the WebTransport gateway writes a crash file if it crashes; `orbbec-streamer-report` collects the newest three. It needs `serving.crash_directory` in `live.yaml`, which a kept, edited `live.yaml` may lack |
-| `/usr/lib/orbbec-streamer/bin/orbbec_streamer` | The server, also `orbbec-streamer` on the `PATH`                                                                                                                                                                                                               |
-| `/usr/bin/orbbec-console`                      | The [terminal console](/docs/operator/terminal-console) (preview)                                                                                                                                                                                              |
-| `/usr/share/orbbec-streamer/client/`           | The browser client and, in `operator/`, the Operator Console                                                                                                                                                                                                   |
-| `/usr/share/doc/orbbec-streamer/`              | Licences and notices                                                                                                                                                                                                                                           |
+| Path                                           | What it is                                                                                                                                                                                                                                             |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/etc/orbbec-streamer/live.yaml`               | The server's config. On upgrade, `apt` asks whether to keep your edited version; see [Upgrade](#upgrade). See [Configuration](/docs/server/configuration).                                                                                             |
+| `/etc/orbbec-streamer/tls/`, `tls.conf`        | Certificates and their settings                                                                                                                                                                                                                        |
+| `/var/lib/orbbec-streamer/`                    | Engine cache and calibration, and `crash/`, where the WebTransport gateway writes a crash file if it crashes; `orbbec-streamer-report` collects the newest three. Needs `serving.crash_directory` in `live.yaml`, which an edited `live.yaml` may lack |
+| `/usr/lib/orbbec-streamer/bin/orbbec_streamer` | The server, also `orbbec-streamer` on the `PATH`                                                                                                                                                                                                       |
+| `/usr/bin/orbbec-console`                      | The [terminal console](/docs/operator/terminal-console) (preview)                                                                                                                                                                                      |
+| `/usr/share/orbbec-streamer/client/`           | The browser client and, in `operator/`, the Operator Console                                                                                                                                                                                           |
+| `/usr/share/doc/orbbec-streamer/`              | Licences and notices                                                                                                                                                                                                                                   |
 
 | Service                  | Does                                                                                   |
 | ------------------------ | -------------------------------------------------------------------------------------- |
@@ -3991,30 +4285,26 @@ sudo apt install ./orbbec-streamer_<version>_amd64.deb
 ```
 
 Replace `<version>` with the new file's version, for example `0.1.7-1`.
-The upgrade from v0.1.6 to v0.1.7 asks no questions: no packaged
-configuration changed, and camera poses from v0.1.6 stay valid.
-Recalibrating is optional; it uses the v0.1.7 pair solve. Downgrading to
-v0.1.6 works: it ignores `camera-pose.drift-baseline.json` and
-`pose-refine.report.json` next to the pose. If you added settings that
-v0.1.6 doesn't know, delete them first: an older server refuses to start
-with keys it doesn't know. A later upgrade restarts the server only if it
-was running, and never changes whether it starts at boot. If a `live.yaml`
-you kept sets `serving.start_capture_on_launch: true` (cameras open at
-every start), the upgrade keeps the previous state and prints `left stopped:
-/etc/orbbec-streamer/live.yaml sets start_capture_on_launch: true, so
-starting would open the cameras`. The certificates, the engine cache and
-your calibration are kept. If you edited `live.yaml` or `tls.conf` and the
-new package changes that file too, `apt` asks which version to keep.
+
+* The certificates, the engine cache and your calibration are kept.
+* If you edited `live.yaml` or `tls.conf` and the new package changes that
+  file too, `apt` asks which version to keep.
+* The upgrade restarts the server only if it was running, and never changes
+  whether it starts at boot.
+* If a `live.yaml` you kept sets `serving.start_capture_on_launch: true`
+  (cameras open at every start), the service stays stopped and the upgrade
+  prints `left stopped: /etc/orbbec-streamer/live.yaml sets
+  start_capture_on_launch: true, so starting would open the cameras`.
+
+For downgrades, see the [Changelog](/docs/changelog).
 
 <Callout type="warn">
-  **`serving.console_origins`.** The package's
-  `live.yaml` lists the Operator Console's addresses under
-  `serving.console_origins`. A server gives the
+  **`serving.console_origins`.** The package's `live.yaml` lists the Operator
+  Console's addresses under `serving.console_origins`. A server gives the
   [operator role](/docs/operator#the-operator-role) only to a page on one of
-  them. If a kept, edited `live.yaml` has no
-  such key, the server logs `serving.console_origins
-    is empty: no session can be granted the operator role`, and every console
-  session is a viewer. To get the role, add to the
+  them. If an edited `live.yaml` has no such key, the server logs
+  `serving.console_origins is empty: no session can be granted the operator
+    role`, and every console session is a viewer. To get the role, add to the
   `serving:` section (each entry must also be in `allowed_origins`):
 
   ```yaml
@@ -4022,30 +4312,29 @@ new package changes that file too, `apt` asks which version to keep.
     - "http://127.0.0.1:8080"
     - "http://localhost:8080"
   ```
-
-  Downgrading with `network_probes` set: delete that line too (see
-  [Active probes](/docs/guides/network#active-probes)).
 </Callout>
 
 ### Calibration board [#calibration-board]
 
 The default camera-pose board is a ChArUco board of 4 × 6
 squares of 105 mm, with 79 mm markers, dictionary `DICT_4X4_50`. The
-package's `live.yaml` names no board, so the server uses the default. The
-**Camera pose** screen shows the board the server expects; print that one.
-To use another board, set `calibration.board` in
-`/etc/orbbec-streamer/live.yaml` or on the console's **Board** screen; see
-[Camera pose calibration](/docs/server/camera-calibration#configuration)
-for the keys. A camera-pose calibration you already committed stays valid;
-the board matters only for the next run.
+package's `live.yaml` names no board, so the server uses the default.
+
+* The **Camera pose** screen shows the board the server expects; print that
+  one.
+* To use another board, set `calibration.board` in
+  `/etc/orbbec-streamer/live.yaml` or on the console's **Board** screen; see
+  [Camera pose calibration](/docs/server/camera-calibration#configuration)
+  for the keys.
+* A committed camera-pose calibration stays valid; the board matters only for
+  the next run.
 
 ## Remote viewers on the LAN [#remote-viewers-on-the-lan]
 
-Browsers on other computers in the same LAN can view
-the cameras. It is off by default: the page and the server listen on the
-server PC only. It works from a Windows PC with Chrome, with the browser
-workaround below. The
-Operator Console stays on the server PC; a LAN viewer never gets the
+Browsers on other computers in the same LAN can view the cameras. It is off
+by default: the page and the server listen on the server PC only. It works
+from a Windows PC with Chrome, with the browser flag below. The Operator
+Console stays on the server PC; a LAN viewer never gets the
 [operator role](/docs/operator#the-operator-role).
 
 The steps are in `/usr/share/orbbec-streamer/lan/LAN-VIEWERS.md` on the
@@ -4088,8 +4377,8 @@ server PC. In short:
   Chrome and Edge refuse the video connection (port 4443) when its certificate
   comes from the installation's own certificate authority, even after you
   trust it. The page on port 8443 loads, but connecting stays at `Opening
-  handshake failed`. Until a fix ships, close every window of the browser on
-  the viewer, then start it with this flag (on Windows, press Win+R and paste
+  handshake failed`. Chrome needs this flag: close every window of the browser
+  on the viewer, then start it with the flag (on Windows, press Win+R and paste
   the line). Replace both `<server-LAN-IP>` with the server PC's LAN address,
   and use that same address in the browser, not the host name:
 
@@ -4100,12 +4389,10 @@ server PC. In short:
   For Edge, use `msedge.exe` instead of `chrome.exe`.
 </Callout>
 
-The page server doesn't serve the Operator Console to other
-computers: `https://<server-hostname>.local:8443/operator` answers `404`.
-Use the console on the server PC.
-
-The page server's certificate is renewed with the others, and the page
-server picks up the renewed certificate by itself.
+The page server doesn't serve the Operator Console to other computers:
+`https://<server-hostname>.local:8443/operator` answers `404`. Use the
+console on the server PC. The page server's certificate is renewed with the
+others and picked up by itself.
 
 To turn it off, remove the drop-in, set `lan_viewers: false` and
 `listen_address` back to `127.0.0.1:4443`, and restart both services.
@@ -4116,13 +4403,13 @@ To turn it off, remove the drop-in, set `lan_viewers: false` and
   keeps your config, certificates and `/var/lib/orbbec-streamer`.
 * `sudo apt purge orbbec-streamer` also removes the configuration and
   certificates the package created in `/etc/orbbec-streamer`, and
-  `/var/lib/orbbec-streamer`, including the engine cache and calibration.
+  `/var/lib/orbbec-streamer`, including the engine cache and calibration,
+  and any `*.dpkg-old` and `*.dpkg-dist` copies left by upgrade questions.
   Files you added to `/etc/orbbec-streamer` by hand stay, and so does the
-  folder. Purge also removes `*.dpkg-old` and `*.dpkg-dist`
-  copies left by earlier upgrade questions. The certificates include the
-  local certificate authority with its private key. A later install
-  makes a new one, so every LAN viewer must trust it again; `remove` keeps
-  it.
+  folder.
+* The certificates include the local certificate authority with its private
+  key. After a purge, a later install makes a new one, so every LAN viewer
+  must trust it again; `remove` keeps it.
 
 Both keep the `orbbec-streamer` user and group. The NVIDIA packages stay
 installed; `sudo apt autoremove` offers to remove them.
@@ -4144,12 +4431,13 @@ and `--print` lists what it would collect without collecting it.
 
 The archive holds the package and system versions, the machine check, the
 services' status and logs, `live.yaml`, `tls.conf`, the public certificate
-data and the newest gateway crash files. It never holds keys,
-the contents of `/etc/orbbec-streamer/tls`, calibration or placement
-files, or engines. Host names, IP and MAC addresses, e-mail addresses, your
-user name and configured camera serial numbers are masked, but the masking
-is pattern based: read the files before you send them. `MANIFEST.txt` lists
-every file and what was masked.
+data and the newest gateway crash files. It never holds keys, the contents
+of `/etc/orbbec-streamer/tls`, calibration or placement files, or engines.
+
+Host names, IP and MAC addresses, e-mail addresses, your user name and
+configured camera serial numbers are masked, but the masking is pattern
+based: read the files before you send them. `MANIFEST.txt` lists every file
+and what was masked.
 
 ## Troubleshooting [#troubleshooting]
 
@@ -4251,46 +4539,89 @@ Next: [First stream](/docs/getting-started/first-stream). Want the browser
 client too? See [Run the client](/docs/client/dev-build).
 
 
+# Windows (planned) (https://irc-hslu.github.io/orbbecstreamer/docs/getting-started/windows)
+
+
+
+**Planned, not available yet. Use [Ubuntu 26.04](/docs/getting-started/install-package) today.**
+
+A Windows port of the server is designed but not built. The first target is
+one lab PC, not a shipped product.
+
+## What is planned [#what-is-planned]
+
+* **A Windows 11 x64 PC** with an NVIDIA GPU and Orbbec cameras (Femto Bolt).
+  Webcams would use Windows' own camera API.
+* **An MSI installer**, built with WiX, that installs everything in one step.
+* **Windows services** for the server and the page server, started and
+  stopped from the service manager, like the systemd services on Ubuntu. A
+  console mode stays for development.
+* **Config and state** under `%ProgramData%\OrbbecStreamer`, programs under
+  Program Files.
+* **The same browser client and Operator Console,** and the same wire
+  protocol as on Ubuntu.
+
+## What it will need [#what-it-will-need]
+
+* **An NVIDIA driver 580 or newer, installed by you.** The installer checks
+  for it and never bundles it.
+* **CUDA and TensorRT runtime files.** Windows has no equivalent of NVIDIA's
+  apt repository. Bundling them with the installer is proposed, but not
+  decided.
+* **Performance on par with Ubuntu.** Before a Windows release, the same
+  latency, throughput and drop measurements must be run on a Windows PC and
+  on the Linux rig.
+
+Ubuntu stays the reference platform.
+
+
 # Calibration (https://irc-hslu.github.io/orbbecstreamer/docs/guides/calibration)
 
 
 
-There are four calibration kinds. Each one is a server-side state; a client
-can show it and, for some kinds, run it over a browser session. The
-session also carries live video (see
-[Serve to browsers](/docs/server/serving)).
+There are four calibration kinds. Each is a server-side state; a client can
+show it and, for some kinds, run it over a browser session. The session also
+carries live video (see [Serve to browsers](/docs/server/serving)).
 
-The camera-pose run keeps views by itself while the board is
-held still, sorts them by distance, tilt and image region, and detects the
-board in each camera's own colour image; the Operator Console shows each
-camera's live image with the detected board. See
+## Camera pose [#camera-pose]
+
+The run keeps views by itself while the board is held still, sorts them by
+distance, tilt and image region, and detects the board in each camera's own
+colour image. The Operator Console shows each camera's live image with the
+detected board. See
 [Run a calibration](/docs/server/camera-calibration#run-a-calibration) and
 [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
-These changes were tested in simulation. A camera pair is
-solved from the depth of all shared board views together, and a run needs
-5 views; this is validated only on one lab
-rig (two Femto Bolts: 0.10 px, 7.5 mm between the cameras). Before v0.1.7 a run needed fewer views.
 
-The server solves all camera poses together (a joint rig
-adjustment) and checks the result against targets: 0.5 px reprojection
-error and 10 mm between the cameras of each pair. In simulation, the joint
-solution came within 0.12° and 2.7 to 3.7 mm of the truth. The programme's
-goal is 0.1° and 2 mm; this is not met yet. These joint-solution figures
-are simulated; the rig figures above are the only hardware measurement.
+* A camera pair is solved from the depth of all shared board views together.
+  A run needs 5 views.
+* This is validated only on one lab rig (two Femto Bolts: 0.10 px, 7.5 mm
+  between the cameras).
+* The server solves all camera poses together (a joint rig adjustment) and
+  checks the result against targets: 0.5 px reprojection error and 10 mm
+  between the cameras of each pair.
+* In simulation, the joint solution came within 0.12° and 2.7 to 3.7 mm of
+  the truth. The programme's goal is 0.1° and 2 mm; this is not met yet.
+  These joint-solution figures are simulated; the rig figures above are the
+  only hardware measurement.
 
-The Operator Console shows the figures and advisories in a **Quality**
-section on its calibration screens, and fetches the full report with
-**Calibration report**; see
-[Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
-The client's setup workspace lists the advisories too. After a run,
-`journalctl -u orbbec-streamer` also has one line for the run and one per
-camera and per pair, and each commit writes
-`/var/lib/orbbec-streamer/calibration/camera-pose.report.json`. Short
-codes called advisories flag a calibration you shouldn't trust as it is,
-for example `solved-before-warm-up` when a camera had streamed for less
-than 40 minutes: let the cameras warm up before you calibrate. See
-[Quality figures in the log](/docs/server/camera-calibration#quality-figures-in-the-log) and
-[Advisories](/docs/server/camera-calibration#advisories).
+## Quality report [#quality-report]
+
+* The Operator Console shows the figures and advisories in a **Quality**
+  section on its calibration screens, and fetches the full report with
+  **Calibration report**; see
+  [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
+* The client's setup workspace lists the advisories too.
+* After a run, `journalctl -u orbbec-streamer` has one line for the run and
+  one per camera and per pair. Each commit writes
+  `/var/lib/orbbec-streamer/calibration/camera-pose.report.json`.
+* Advisories are short codes that flag a calibration you shouldn't trust as
+  it is, for example `solved-before-warm-up` when a camera had streamed for
+  less than 40 minutes: let the cameras warm up before you calibrate.
+
+See [Quality figures in the log](/docs/server/camera-calibration#quality-figures-in-the-log)
+and [Advisories](/docs/server/camera-calibration#advisories).
+
+## The four kinds [#the-four-kinds]
 
 | Kind               | On the server                                                                                                                                                                                                                                                                                                                                                                    | From a browser, against a real server                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -4311,22 +4642,26 @@ and a reason, when:
   background. Wait until the mask engine is ready, or set
   `mask.backend: fill_all` to calibrate on all depth.
 
-A run needs at least four frames' worth of valid depth in one
-camera's depth image; below that it keeps collecting, and fails at the
-deadline with `too few valid depth samples …`. Point the cameras at the
-scene, or widen the configured range (`encoding.depth.minimum_depth_mm`
-and `maximum_depth_mm` in `live.yaml`).
+A run needs at least four frames' worth of valid depth in one camera's
+depth image. Below that it keeps collecting, and fails at the deadline with
+`too few valid depth samples …`. Point the cameras at the scene, or widen
+the configured range (`encoding.depth.minimum_depth_mm` and
+`maximum_depth_mm` in `live.yaml`).
+
 Only one calibration run of any kind runs at a time. Cancelling, releasing
 the lock or disconnecting abandons the run and keeps the profile in force.
 
+## In the Operator Console [#in-the-operator-console]
+
 The [Operator Console](/docs/operator) shows each kind's state under
-**Calibration** on its Overview. Its **Depth range calibration** screen (**Depth
-calibration plot** in the navigation) also runs and commits a depth-quantization calibration: see
+**Calibration** on its Overview. Its **Depth range calibration** screen
+(**Depth calibration plot** in the navigation) also runs and commits a
+depth-quantization calibration; see
 [Calibrate the depth range](/docs/operator#calibrate-the-depth-range). The
 [terminal console](/docs/operator/terminal-console#calibrate-from-a-script)
 does the same from a script with `orbbec-console calibrate depth --commit`.
 
-## Run calibration today [#run-calibration-today]
+## Run calibration [#run-calibration]
 
 Run camera pose and depth quantization on the server:
 
@@ -4392,8 +4727,7 @@ order; each one ends with what you should see.
 
     You should see a last line starting `preflight: OK` at the end of the machine check. The first
     start builds the segmentation engine for your GPU, about 3 minutes, once.
-    The cameras stay closed until you open them in the next steps.
-    Until then the server's card reads **Cameras closed** and the Operator
+    The cameras stay closed until you open them in the next steps. Until then the server's card reads **Cameras closed** and the Operator
     Console's Cameras panel reads `Cameras are closed. Start the cameras to see
     them here.` See [Cameras closed](/docs/operator#cameras-closed).
   </Step>
@@ -4415,7 +4749,7 @@ order; each one ends with what you should see.
 
         <img alt="Operator Console Overview: Connected, Setup lock: free, Ready and Streaming, 2 of 2 cameras connected, sync OK with a max offset of 0.14 ms, camera pose and depth range valid" src="__img0" />
 
-    *Captured on 2026-10-28 from v0.1.6 installed from the package, on the two-camera rig (two Femto Bolts, sync on), about 75 s after **Start cameras**. Both cameras still read **Degraded**, so **Cameras** shows **2 cameras need attention**.*
+    *Two-camera rig (two Femto Bolts, sync on), about 75 s after **Start cameras**. Both cameras still read **Degraded**, so **Cameras** shows **2 cameras need attention**.*
   </Step>
 
   <Step>
@@ -4443,7 +4777,7 @@ order; each one ends with what you should see.
 
         <img alt="Cameras & sync with two Femto Bolts: both Connected on USB 3, sync status OK, one Primary and one Secondary, frame-set spread 0.14 ms against a tolerance of 5.00 ms" src="__img1" />
 
-    *Captured on 2026-10-28 from v0.1.6 installed from the package, on the two-camera rig (two Femto Bolts, sync on), about 75 s after **Start cameras**. Both cameras read **Degraded**. The serial numbers are blurred.*
+    *Two-camera rig (two Femto Bolts, sync on), about 75 s after **Start cameras**. Both cameras read **Degraded**. The serial numbers are blurred.*
 
     With sync on, each camera's **Sync status** reads **OK**, exactly one camera
     has **Sync role** **Primary** and the others **Secondary**, and the line
@@ -4484,7 +4818,7 @@ order; each one ends with what you should see.
 
         <img alt="Stream profile: the current profile, 640x576 depth, 1280x720 colour, 15 fps, above the profiles you can switch to" src="__img3" />
 
-    *Captured on 2026-10-17 from v0.1.2 installed from the package, with its default `live.yaml` (one Femto Bolt, sync off).*
+    *The default `live.yaml` (one Femto Bolt, sync off).*
 
     {/* TODO M4: first-run wizard, expected time about 5 minutes; screenshots of
         the sensor and profile screens. */}
@@ -4517,37 +4851,42 @@ order; each one ends with what you should see.
     card.
 
     With several cameras, the server needs a camera-pose calibration before it
-    sends video. Print the ChArUco board that the **Camera pose** screen
-    draws: **Download board (SVG,
-    print at 100 %)** saves it at its real size (see also
-    [Camera pose calibration](/docs/server/camera-calibration)). The default
-    is 4 × 6 squares of 105 mm; see
-    [Calibration board](/docs/getting-started/install-package#calibration-board).
-    Fix it to something rigid and flat. One person moves the
-    board.
+    sends video.
 
-    In the Operator Console, open **Camera pose** under **Calibration**, select
-    **Take setup lock**, then **Start camera-pose calibration**. Start only after the cameras have streamed for about 40 minutes: their
-    depth drifts while they warm up, and the server flags a pose solved
-    earlier (`solved-before-warm-up`). Each camera's tile shows its live image with the detected board drawn on
-    it and `Board seen (N corners)`; hold the board still for a moment at each
-    spot so the server keeps the view, then move or tilt it to a new one. Move the board
-    as the screen's instruction says, until every highlighted region of every
-    camera is covered and **Camera links** joins all cameras. When the screen
-    shows **Proposed camera pose**, select **Commit camera pose**, then
-    **Leave setup**. See
-    [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
+    **Prepare the board.** Print the ChArUco board that the **Camera pose**
+    screen draws: **Download board (SVG, print at 100 %)** saves it at its real
+    size (see also [Camera pose calibration](/docs/server/camera-calibration)).
+    The default is 4 × 6 squares of 105 mm; see
+    [Calibration board](/docs/getting-started/install-package#calibration-board).
+    Fix it to something rigid and flat. One person moves the board.
+
+    **Run it.** Start only after the cameras have streamed for about 40 minutes:
+    their depth drifts while they warm up, and the server flags a pose solved
+    earlier (`solved-before-warm-up`).
+
+    1. In the Operator Console, open **Camera pose** under **Calibration**,
+       select **Take setup lock**, then **Start camera-pose calibration**.
+    2. Each camera's tile shows its live image with the detected board drawn on
+       it and `Board seen (N corners)`. Hold the board still for a moment at
+       each spot so the server keeps the view, then move or tilt it to a new
+       one.
+    3. Move the board as the screen's instruction says, until every highlighted
+       region of every camera is covered and **Camera links** joins all cameras.
+    4. When the screen shows **Proposed camera pose**, select **Commit camera
+       pose**, then **Leave setup**.
+
+    See [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
 
     You should see **Camera pose committed (revision N)** and `The new poses
     are in force.`, and the top bar change from **Needs setup** to **Ready**.
     The **Calibration** step of the **Setup checklist** shows the same screen;
-    see [The setup checklist](/docs/operator#the-setup-checklist). A run
-    needs 5 board views. This is validated only on one lab rig (two Femto
-    Bolts: 5 views, 0.10 px, 7.5 mm between the cameras).
+    see [The setup checklist](/docs/operator#the-setup-checklist). A run needs 5
+    board views. This is validated only on one lab rig (two Femto Bolts: 5
+    views, 0.10 px, 7.5 mm between the cameras).
 
         <img alt="Camera pose calibration with one camera: Camera pose: valid · revision 1, the ChArUco board description and Start camera-pose calibration" src="__img4" />
 
-    *Captured on 2026-10-17 from v0.1.2 installed from the package, with its default `live.yaml` (one Femto Bolt, sync off). The pose shown is the identity pose the server writes for one camera; no board calibration was run.*
+    *The default `live.yaml` (one Femto Bolt, sync off). The pose shown is the identity pose the server writes for one camera; no board calibration was run.*
 
     {/* TODO M2: real screenshots from the rig run (B3), two cameras with a board. */}
   </Step>
@@ -4579,7 +4918,7 @@ order; each one ends with what you should see.
 
         <img alt="Setup checklist, step 6 Live: Server ready OK, Streams available 1/1 OK, Live images OK; steps 1 to 4 done and step 5 Floor upcoming" src="__img5" />
 
-    *Captured on 2026-10-28 from v0.1.6 installed from the package, on the two-camera rig (two Femto Bolts, sync on).*
+    *Two-camera rig (two Femto Bolts, sync on).*
 
     {/* TODO M1: real (not test-pattern) preview screenshots; what a correct
         fused cloud looks like. */}
@@ -4593,11 +4932,15 @@ order; each one ends with what you should see.
 
     To view from another computer on the same LAN, turn on LAN viewers as in
     [Remote viewers on the LAN](/docs/getting-started/install-package#remote-viewers-on-the-lan):
-    the page server's drop-in, `lan_viewers: true` in `live.yaml`, the
-    firewall ports, and the installation's certificate authority trusted once
-    on each viewer. Then open `https://<server-hostname>.local:8443` on the
-    viewer. A LAN viewer never gets the operator role, and it can't
-    open the Operator Console at all (`/operator` answers `404` on port 8443).
+
+    * the page server's drop-in,
+    * `lan_viewers: true` in `live.yaml`,
+    * the firewall ports,
+    * the installation's certificate authority, trusted once on each viewer.
+
+    Then open `https://<server-hostname>.local:8443` on the viewer. A LAN viewer
+    never gets the operator role, and it can't open the Operator Console at all
+    (`/operator` answers `404` on port 8443).
 
     You should see the same point cloud on the viewer as in the console's
     **Preview**.
@@ -4608,15 +4951,19 @@ order; each one ends with what you should see.
   <Step>
     ## Measure the floor (optional) [#measure-the-floor-optional]
 
-    The server can measure the floor from the running cameras, so
-    that the scene stands level in the viewer. It needs a valid camera pose and
-    the operator role. In the Operator Console, open **Floor** under
-    **Calibration**, select **Take setup lock**, then **Measure floor**. When
-    the screen reads `Solved. Not in force until committed.`, select **Commit
-    floor**. Then select **Level to floor**: it opens a placement draft, which
-    you commit with **Commit placement (expected revision N)**. Nothing is
-    levelled without that commit. See
-    [Measure the floor](/docs/operator#measure-the-floor). The cameras must
+    The server can measure the floor from the running cameras, so that the
+    scene stands level in the viewer. It needs a valid camera pose and the
+    operator role.
+
+    1. In the Operator Console, open **Floor** under **Calibration**, select
+       **Take setup lock**, then **Measure floor**.
+    2. When the screen reads `Solved. Not in force until committed.`, select
+       **Commit floor**.
+    3. Select **Level to floor**. It opens a placement draft; commit it with
+       **Commit placement (expected revision N)**. Nothing is levelled without
+       that commit.
+
+    See [Measure the floor](/docs/operator#measure-the-floor). The cameras must
     see open floor: on the lab rig, cameras at desk height looking at a wall
     were refused (`normal-outside-gravity-gate`, the flattest plane 94.4
     degrees from up).
@@ -4639,7 +4986,7 @@ order; each one ends with what you should see.
 
         <img alt="The Network panel with two loopback sessions, the console (Operator, You) and one viewer, with rates, round-trip time and loss" src="__img6" />
 
-    *Captured on 2026-10-17 from v0.1.2 installed from the package, with its default `live.yaml` (one Femto Bolt, sync off). The viewer tab received no video, so **Media, Mbit/s** reads `— not measured`.*
+    *The default `live.yaml` (one Femto Bolt, sync off). The viewer tab received no video, so **Media, Mbit/s** reads `— not measured`.*
 
     {/* TODO M6: the rig's healthy values, loopback and LAN viewer; screenshot. */}
   </Step>
@@ -4674,8 +5021,8 @@ order; each one ends with what you should see.
 a server and a viewer. It only measures and reports. It does not change the
 bitrate, the encoder settings or what the server sends.
 
-It is part of protocol 1.2 (change 0018). It works only
-between a server and a viewer that both support it.
+It is part of protocol 1.2 (change 0018) and works only between a server
+and a viewer that both support it.
 
 ## How it works [#how-it-works]
 
@@ -4775,22 +5122,21 @@ The columns are **Session**, **Role**, **Peer**, **Server to client rate
 **Report age**. The small bars after a number show its confidence. Select
 **+** on a row for its **Measurement details**.
 
-**Media, Mbit/s** shows the rate of media the server hands to
-the session's connection. It is what
-the server sends, not what the path could carry. Nothing acts on these
-numbers yet.
+**Media, Mbit/s** is the rate of media the server hands to the session's
+connection: what the server sends, not what the path could carry. Nothing
+acts on these numbers.
 
 <img alt="A session's measurement details: each measure with its lower-bound mark, confidence and number of samples" src="__img1" />
 
 How to read the cells:
 
-| You see                | Meaning                                                                                            |
-| ---------------------- | -------------------------------------------------------------------------------------------------- |
-| `≥` before a value     | A lower bound: the real value is at least this high. Screen readers say "at least".                |
-| `— not measured`       | No valid estimate yet, or one the browser can't give.                                              |
-| `not reporting`        | The session's client sends no network reports, for example a client that predates network sensing. |
-| `no client report yet` | The client reports, but its first report hasn't arrived.                                           |
-| `unknown`              | The server sent a value this console doesn't know.                                                 |
+| You see                | Meaning                                                                                      |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| `≥` before a value     | A lower bound: the real value is at least this high. Screen readers say "at least".          |
+| `— not measured`       | No valid estimate yet, or one the browser can't give.                                        |
+| `not reporting`        | The session's client sends no network reports, for example a client without network sensing. |
+| `no client report yet` | The client reports, but its first report hasn't arrived.                                     |
+| `unknown`              | The server sent a value this console doesn't know.                                           |
 
 **Loss s→c** is only the loss from the server to the viewer: the browser
 doesn't expose the loss in the other direction.
@@ -4800,13 +5146,13 @@ worst loss …`, with the same `≥` and `(low confidence)` marks.
 
 Other messages on the panel:
 
-| Message                                                                          | Meaning                                                        |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `This server does not report network numbers. It needs protocol 1.2 or later; …` | The server is v0.1.0 or older. Update the server, then reload. |
-| `Waiting for network telemetry`                                                  | The panel has opened and the first report hasn't arrived yet.  |
-| `Network telemetry stopped arriving. Values shown are as of …`                   | Reports stopped; the numbers are from that time.               |
-| `The server lists at most 64 sessions. More may be connected and are not shown.` | The server caps the list.                                      |
-| `No other sessions are connected.`                                               | Only this console is connected.                                |
+| Message                                                                          | Meaning                                                                   |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `This server does not report network numbers. It needs protocol 1.2 or later; …` | The server does not support protocol 1.2. Update the server, then reload. |
+| `Waiting for network telemetry`                                                  | The panel has opened and the first report hasn't arrived yet.             |
+| `Network telemetry stopped arriving. Values shown are as of …`                   | Reports stopped; the numbers are from that time.                          |
+| `The server lists at most 64 sessions. More may be connected and are not shown.` | The server caps the list.                                                 |
+| `No other sessions are connected.`                                               | Only this console is connected.                                           |
 
 ## Active probes [#active-probes]
 
@@ -4824,12 +5170,7 @@ serving:
 ```
 
 Leave them off. They are for the team's two-host measurements, which have
-not passed yet, and they add traffic on top of the live streams. The
-release notes say when the default changes.
-
-Before you downgrade to a server older than v0.1.1, delete the line from
-`live.yaml`: that server refuses to start with
-`Unsupported serving key: network_probes`.
+not passed yet, and they add traffic on top of the live streams.
 
 ## See also [#see-also]
 
@@ -4848,7 +5189,7 @@ Once committed, every client draws that server's cloud there.
 ## The flow [#the-flow]
 
 1. **Take the setup lock.** Open the server's [setup workspace](/docs/client/setup-workspace)
-   with **Set up** on its card. From v0.1.6 this needs the
+   with **Set up** on its card. This needs the
    [operator role](/docs/operator#the-operator-role), so use a browser on
    the server PC.
 2. **Edit.** In the workspace's Placement section, select **Edit**, then change the pose with
@@ -4864,20 +5205,20 @@ This is separate from a **world anchor**, which is where an anchor sits in
 *your own* browser's scene: local to you, never sent anywhere. See
 [Move an anchor in your view](/docs/client/world-anchors).
 
-## What the server does with a commit today [#what-the-server-does-with-a-commit-today]
+## What the server does with a commit [#what-the-server-does-with-a-commit]
 
-A real server accepts a placement commit over a browser session from the
-client that holds the setup lock, as long as the placement is still at the
-revision the draft started from. It saves the new placement to
-`calibration.placement_path` before any client sees it, and restores it at
-the next start (see the [`calibration` keys](/docs/server/configuration#calibration)).
-With `placement_path: ""`, the placement is kept in memory only and resets
-at every restart.
+* The server accepts a commit from the client that holds the setup lock, as
+  long as the placement is still at the revision the draft started from.
+* It saves the new placement to `calibration.placement_path` before any
+  client sees it, and restores it at the next start (see the
+  [`calibration` keys](/docs/server/configuration#calibration)).
+* With `placement_path: ""`, the placement is kept in memory only and resets
+  at every restart.
+* A commit doesn't interrupt the video; you see your own camera's point cloud
+  while you edit (see [Serve to browsers](/docs/server/serving)).
 
-You see your own camera's point cloud while you edit the placement (see
-[Serve to browsers](/docs/server/serving)). A placement commit doesn't interrupt the video. To try the
-editor without a server, use the client's built-in mock server: see
-[Mock server](/docs/client/developer/mock-server) and
+To try the editor without a server, use the client's built-in mock server:
+see [Mock server](/docs/client/developer/mock-server) and
 [Placement check](/docs/client/developer/placement-check).
 
 
@@ -4895,11 +5236,7 @@ A plain USB webcam can join a rig as its own server. It shows either as a
 flat picture of the whole image (`none`) or as a point cloud whose depth a
 model estimates from the colour image (`estimated`).
 
-<Callout type="warn">
-  Not in a release yet: webcams come with v0.1.8. A real webcam has been
-  viewed once, in the lab, with a development build; the commands below have
-  not been tried on a release package.
-</Callout>
+Webcams are available from the next release; see [Changelog](/docs/changelog).
 
 <Steps>
   <Step>
@@ -4969,7 +5306,7 @@ front of the camera. Points of other servers in front of it hide it.
 
 <img alt="A webcam with no depth: its whole colour image drawn as a flat rectangle in the 3D view" src="__img0" />
 
-*Lab, 2026-10-30: a Logitech BRIO on a development build of the server, `depth_source: none`. The room was dark.*
+*A Logitech BRIO with `depth_source: none`, in a dark room.*
 
 With `estimated`, it is a normal point cloud, and the server card marks it
 **Estimated depth**: "from a single colour image; less accurate than
@@ -4979,7 +5316,7 @@ measured depth". The person mask applies, as for a depth camera.
 
 <img alt="The server card's Details: Layout reads Estimated depth (from a single colour image; less accurate than measured depth), and depth calibration and floor are missing because the camera has no measured depth" src="__img2" />
 
-*Lab, 2026-10-30: the same BRIO with `depth_source: estimated`. The room was dark.*
+*The same BRIO with `depth_source: estimated`.*
 
 How the client draws both is in [2D cameras](/docs/client/2d-cameras).
 
@@ -5015,13 +5352,14 @@ OrbbecStreamer captures colour and depth from Orbbec cameras, processes and
 HEVC-encodes them on an NVIDIA GPU, and streams them over WebTransport to a
 browser client.
 
-A browser on the server PC shows live video: the server
-sends colour and depth to each browser that subscribes (see
+The server sends colour and depth to each browser that subscribes (see
 [Serve to browsers](/docs/server/serving)), and the client draws point clouds
 from them, as it does from [recordings](/docs/client/playback). With one
-camera, a fresh install streams with no setup step. A first stream means
-installing the [release package](/docs/getting-started/install-package),
-starting the server and opening the client on the server PC: see
+camera, a fresh install streams with no setup step.
+
+To get a first stream, install the
+[release package](/docs/getting-started/install-package), start the server
+and open the client on the server PC: see
 [First stream](/docs/getting-started/first-stream).
 
 ## Choose your side [#choose-your-side]
@@ -5173,11 +5511,6 @@ lists **Colour sensor**, **Depth sensor** and **Stream profile**; see
 * **Cameras & sync** lists every camera with its connection (Connected or
   Disconnected) and health (OK, Degraded or Error). Open a row for its depth
   intrinsics. **Refresh** asks the server for its current state again.
-  From v0.1.8, each camera's name carries its depth source: **Measured
-  depth**, **Estimated depth** or **Colour only (no depth)**; see
-  [Use a webcam as a camera](/docs/guides/webcam). In **Preview**, a
-  colour-only camera's depth tile is black by design and reads **No depth:
-  colour-only camera**.
 * **Network**, for the [operator role](#the-operator-role) only, shows
   the network estimates for every connected session. See [Network sensing](/docs/guides/network).
 * **License** shows the server ID, with **Copy server id**.
@@ -5265,19 +5598,20 @@ something rigid and flat. The screen names it, for example `ChArUco board:
 4 × 6 squares, 105 mm squares, 79 mm markers, dictionary DICT_4X4_50.`
 (the default; see
 [Calibration board](/docs/getting-started/install-package#calibration-board)).
-The screen draws that board and offers **Download board (SVG,
-print at 100 %)**, with `Print at 100 % and check one square measures
-105 mm.` Print the file at 100 % and measure one square. See
-[Camera pose calibration](/docs/server/camera-calibration) for how to
-print the board from the server. You need one person to move the board.
 
-The board can also change while the server runs: edit
-`calibration.board` in `live.yaml` and run `sudo systemctl reload
-orbbec-streamer`, or set it on the console's **Board** screen (below). The committed pose stays
-valid; a run already going keeps the board it started with. If the
-screen's board changes while you watch, a tile's **Board** line adds
-` · board changed`. See [Reload the board without a
-restart](/docs/server/camera-calibration#reload-the-board-without-a-restart).
+* The screen draws that board and offers **Download board (SVG, print at
+  100 %)**, with `Print at 100 % and check one square measures 105 mm.`
+  Print the file at 100 % and measure one square. See
+  [Camera pose calibration](/docs/server/camera-calibration) for how to
+  print the board from the server.
+* You need one person to move the board.
+
+The board can also change while the server runs: edit `calibration.board` in
+`live.yaml` and run `sudo systemctl reload orbbec-streamer`, or set it on the
+console's **Board** screen (below). The committed pose stays valid; a run
+already going keeps the board it started with. If the screen's board changes
+while you watch, a tile's **Board** line adds ` · board changed`. See
+[Reload the board without a restart](/docs/server/camera-calibration#reload-the-board-without-a-restart).
 
 1. Select **Take setup lock**.
 
@@ -5303,9 +5637,8 @@ restart](/docs/server/camera-calibration#reload-the-board-without-a-restart).
    tells you what to do next, for example `Show the board to Camera 2.` or
    `Hold the board where Camera 2 and a neighbouring camera both see it.`
 
-   Each tile shows the camera's live colour image, with the
-   board corners and marker outlines the server detected drawn on it, and
-   a **Board** line: `Board seen (38 corners)` or `Board not seen`. The
+   Each tile shows the camera's live colour image, with the board corners
+   and marker outlines the server detected drawn on it, and a **Board** line: `Board seen (38 corners)` or `Board not seen`. The
    tile's title adds the detection rate, for example `Detection 15 Hz`.
    Watch for `Board seen` on at least two cameras at once where they
    overlap.
@@ -5562,29 +5895,34 @@ controls work without it.
 
 <img alt="Live preview in Cloud view: the two cameras' points drawn in 3D, with Pause drawing, Frame all and Reset view" src="__img5" />
 
-*Captured from the operator team's test harness: the pictures are a synthetic
-test pattern, not a camera, and the version badge reads `v0.0.0-dev`.*
+*The pictures are a synthetic test pattern, not a camera.*
 
 The preview needs a server that is streaming. Otherwise it reads, for
-example, **No preview while streaming is off**.
+example, **No preview while streaming is off**. A tile that has no picture
+yet reads **Waiting for first frame**.
 
-An operator session also gets a preview while the server
-needs setup, before the camera poses are committed. It reads **Uncalibrated
-preview · foreground only · each camera is drawn in its own frame, so clouds
-do not line up yet**. Until the first-run segmentation engine is ready it
-adds **Whole scene may be shown until the foreground engine is ready.**
-Viewer sessions, and the client, keep waiting for the committed pose. A tile that has no picture yet reads
-**Waiting for first frame**. The preview needs WebGPU and an HEVC decoder,
-as the client does; how much CPU decoding takes depends on the PC (see
-[Check your browser](/docs/client/browser-requirements)). If
-WebGPU runs only in software or fails at its first frame, the preview draws
-with WebGL2 and shows an amber notice with a **What to do** link. WebGL2 blends overlapping cameras; it turns blending off where it
-can't work well (software drawing, no 16-bit float targets, or too slow),
-and in the client **Blend anyway** in the **View** section forces it; see
-[When blending turns itself off](/docs/client/viewer#when-blending-turns-itself-off).
-It shows one too if the GPU stops while you watch and doesn't
-recover. See
-[When WebGPU can't draw](/docs/client/browser-requirements#when-webgpu-cant-draw).
+### Before the camera poses are committed [#before-the-camera-poses-are-committed]
+
+An operator session also gets a preview while the server needs setup. It
+reads **Uncalibrated preview · foreground only · each camera is drawn in its
+own frame, so clouds do not line up yet**. Until the first-run segmentation
+engine is ready it adds **Whole scene may be shown until the foreground
+engine is ready.** Viewer sessions, and the client, keep waiting for the
+committed pose.
+
+### Browser support [#browser-support]
+
+* The preview needs WebGPU and an HEVC decoder, as the client does; how much
+  CPU decoding takes depends on the PC (see
+  [Check your browser](/docs/client/browser-requirements)).
+* If WebGPU runs only in software, fails at its first frame, or the GPU
+  stops while you watch and doesn't recover, the preview draws with WebGL2
+  and shows an amber notice with a **What to do** link; see
+  [When WebGPU can't draw](/docs/client/browser-requirements#when-webgpu-cant-draw).
+* WebGL2 blends overlapping cameras. It turns blending off where it can't
+  work well (software drawing, no 16-bit float targets, or too slow); in the
+  client, **Blend anyway** in the **View** section forces it. See
+  [When blending turns itself off](/docs/client/viewer#when-blending-turns-itself-off).
 
 ## The setup checklist [#the-setup-checklist]
 
@@ -5599,7 +5937,7 @@ The **Setup checklist** has six steps. Each shows the state of one part of the s
 | **Floor**       | Optional: measure the floor plane; see [Measure the floor](#measure-the-floor). Shown when the server supports it. |
 | **Live**        | Streams are available.                                                                                             |
 
-The License step is hidden in this release. Apart from the camera-pose
+The License step is hidden. Apart from the camera-pose
 screen in the **Calibration** step, the checklist only moves
 between steps; it doesn't set anything itself. Change settings on the
 screens above.
@@ -5635,12 +5973,12 @@ the Cameras panel has no rows and reads one of these:
 The sensor and stream profile screens show the same text, and a
 calibration can't start until the cameras run.
 
-## What this release doesn't show [#what-this-release-doesnt-show]
+## What the console doesn't show [#what-the-console-doesnt-show]
 
 Some rows read **Not reported** or **Not measured**: the server can't send
 that information yet. Each row names the protocol change it waits for.
 
-| Not shown with an older server              | Needs                |
+| Not shown                                   | Needs                |
 | ------------------------------------------- | -------------------- |
 | Camera model, serial, firmware and USB link | Protocol change 0027 |
 | License state and activation                | Protocol change 0031 |
@@ -5685,7 +6023,7 @@ the package). After a rotation, enter the new hash, or use discovery.
 | **This console does not match the server**                                                | The page is from another version than the server. Select **Reload**.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | **The server closed the session**                                                         | A bug in the console or the server. Select **Copy details**, then **Reload**, and report the copied text if it repeats.                                                                                                                                                                                                                                                                                                                                                                                                                |
 | **No cameras reported**                                                                   | The server sees no camera. Check the USB 3 cable and `journalctl -u orbbec-streamer`, then select **Refresh**.                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| The console opens as **Opened as viewer** on the server PC                                | The page's address isn't a console origin, or `serving.console_origins` is missing from a `live.yaml` you kept from an older version. See [The operator role](#the-operator-role) and [Upgrade](/docs/getting-started/install-package#upgrade).                                                                                                                                                                                                                                                                                        |
+| The console opens as **Opened as viewer** on the server PC                                | The page's address isn't a console origin, or `serving.console_origins` is missing from your `live.yaml`. See [The operator role](#the-operator-role).                                                                                                                                                                                                                                                                                                                                                                                 |
 | Sensor and profile screens read `Cameras are closed. Start the cameras to see them here.` | The cameras are closed. Select **Start cameras** on **Overview**, or on the server's card in the [client](/docs/client/server-card).                                                                                                                                                                                                                                                                                                                                                                                                   |
 | It doesn't work from another computer                                                     | Expected: the console opens on the server PC only. Other computers get `404` even with LAN viewers on. Other computers can view the cameras; see [Remote viewers on the LAN](/docs/getting-started/install-package#remote-viewers-on-the-lan).                                                                                                                                                                                                                                                                                         |
 
@@ -5780,14 +6118,16 @@ server; the console retries by itself.
 The server separates a viewer role from an operator
 role (see [The operator role](/docs/operator#the-operator-role)).
 
-`orbbec-console` asks for the operator role. The server gives
-it when the console runs on the server PC and `serving.allow_missing_origin`
-is `true`, as the package sets it. The header shows its role after the
-server line: **Role: Operator** or **Role: Viewer (no setup lock)**. Only an operator can take the setup lock and calibrate the depth
-range. As a viewer, `l` and `calibrate` don't try; they print `The setup
-lock needs the operator role: run this console on the server machine; the
-server must allow connections without Origin (serving.allow_missing_origin).`
-and `calibrate` exits with code `9`.
+`orbbec-console` asks for the operator role. The server gives it when the
+console runs on the server PC and `serving.allow_missing_origin` is `true`,
+as the package sets it. The header shows the role after the server line:
+**Role: Operator** or **Role: Viewer (no setup lock)**.
+
+Only an operator can take the setup lock and calibrate the depth range. As a
+viewer, `l` and `calibrate` don't try; they print `The setup lock needs the
+operator role: run this console on the server machine; the server must allow
+connections without Origin (serving.allow_missing_origin).` and `calibrate`
+exits with code `9`.
 
 | It can                                                           | It can't                                                              |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -5800,11 +6140,10 @@ holder to leave setup, or take the lock over in the browser console.
 
 ### With the cameras closed [#with-the-cameras-closed]
 
-The server keeps its cameras closed after it starts,
-until a client opens them, unless `serving.start_capture_on_launch` is
-`true` in `live.yaml` (the package doesn't set it). The
-terminal console connects while the cameras are
-closed. It shows status but can't open the cameras: use **Start cameras**
+The server keeps its cameras closed after it starts, until a client opens
+them, unless `serving.start_capture_on_launch` is `true` in `live.yaml` (the
+package doesn't set it). The terminal console connects while the cameras are
+closed. It shows status but can't open them: use **Start cameras**
 in the browser [Operator Console](/docs/operator#cameras-closed) or on the
 server's card in the [client](/docs/client/server-card).
 
@@ -5849,13 +6188,13 @@ message, then exits:
 orbbec-console calibrate depth --commit
 ```
 
-The console calibrates the depth range. It also calibrates a
-missing camera pose, because it has the
+The console calibrates the depth range. It also calibrates a missing camera
+pose, because it has the
 [operator role](#what-the-terminal-console-cant-do) on the server PC.
 
-Without `--commit`, the run
-stops at a solved result without committing it. `--timeout 120s` sets how
-long to wait. `Ctrl+C` cancels the run and releases the setup lock.
+* Without `--commit`, the run stops at a solved result without committing it.
+* `--timeout 120s` sets how long to wait.
+* `Ctrl+C` cancels the run and releases the setup lock.
 
 | Exit code | Meaning                                                                                   |
 | --------- | ----------------------------------------------------------------------------------------- |
@@ -5955,13 +6294,13 @@ from `/etc/orbbec-streamer/tls/public/transport.json` before every
 connection, so a rotated certificate needs no action.
 
 The address in that file is `https://127.0.0.1:4443/orbbec` unless you set
-another one. If you moved the server's WebTransport endpoint, add
-`transport_url = https://<IP address>:<port>/orbbec` under `[tls]` in
-`/etc/orbbec-streamer/tls.conf` and run
-`sudo systemctl start orbbec-tls-renew.service`, or wait up to an hour for
-its timer. It rewrites the file even when no certificate is due. The host must be an IP
-address, not a name. Any other value is ignored with a warning, and the
-default stays.
+another one. If you moved the server's WebTransport endpoint:
+
+1. Add `transport_url = https://<IP address>:<port>/orbbec` under `[tls]` in
+   `/etc/orbbec-streamer/tls.conf`. The host must be an IP address, not a
+   name. Any other value is ignored with a warning, and the default stays.
+2. Run `sudo systemctl start orbbec-tls-renew.service`, or wait up to an hour
+   for its timer. It rewrites the file even when no certificate is due.
 
 ## Troubleshooting [#troubleshooting]
 
@@ -11701,34 +12040,30 @@ belongs to:
 
 ## FAQ [#faq]
 
-**Can I see my own camera in the browser?** Yes, in
-Chrome or Edge on the server PC: see
-[First stream](/docs/getting-started/first-stream). Report anything that
-looks wrong (see
-[Collect a support report](/docs/getting-started/install-package#collect-a-support-report)).
+**Can I see my own camera in the browser?** Yes, in Chrome or Edge on the
+server PC: see [First stream](/docs/getting-started/first-stream). To report
+a problem, [collect a support report](/docs/getting-started/install-package#collect-a-support-report).
 
-**Why does the video stop when I switch tabs?** When the client's tab has
-been hidden for 10 seconds, the client stops receiving and decoding video
-and the point clouds leave the view. The connection and the setup lock stay.
-The video comes back at the server's next keyframe when you show the tab
-again. This never happens while a WebXR session is presenting.
+**Why does the video stop when I switch tabs?** After 10 seconds hidden, the
+client stops receiving and decoding video, and the point clouds leave the
+view. The connection and the setup lock stay. The video returns at the
+server's next keyframe when you show the tab. This never happens while a
+WebXR session is presenting.
 
 **How much CPU does the decoder need?** It depends on the PC; see
 [Check your browser](/docs/client/browser-requirements).
 
 **The server is running but the page shows no video and the card says
-Cameras closed.** The server keeps its cameras closed
-after the service starts, until a client asks it to open them. Select
-**Start cameras** on the server's card (see
-[Server card](/docs/client/server-card)) or in the
-[Operator Console](/docs/operator#cameras-closed). For the terminal
-console, see
-[Terminal console](/docs/operator/terminal-console#with-the-cameras-closed).
+Cameras closed.** The server keeps its cameras closed after the service
+starts, until a client asks it to open them. Select **Start cameras** on the
+server's card (see [Server card](/docs/client/server-card)) or in the
+[Operator Console](/docs/operator#cameras-closed). For the terminal console,
+see [Terminal console](/docs/operator/terminal-console#with-the-cameras-closed).
 
-**The Operator Console says "Opened as viewer".** Only a
-console opened on the server PC at one of the server's console origins gets
-the operator role. See [The operator role](/docs/operator#the-operator-role).
-A `live.yaml` kept from an older version lacks `serving.console_origins`; see
+**The Operator Console says "Opened as viewer".** Only a console opened on
+the server PC at one of the server's console origins gets the operator role.
+See [The operator role](/docs/operator#the-operator-role). An edited
+`live.yaml` may lack `serving.console_origins`; see
 [Upgrade](/docs/getting-started/install-package#upgrade).
 
 **The server log reports dropped frames with an invalid timestamp.** When the
@@ -11741,29 +12076,31 @@ starts, are normal.
 model or engine file. Building the RVM engine is a separate, optional step;
 see [Install](/docs/server/install#rvm-segmentation-engine-optional).
 
-**Is a missing `camera-pose.json` a problem?** With one camera, no: the server writes the identity pose itself at start. With
-several cameras the server starts in “needs setup”, keeps capturing,
-processing and encoding, and sends no video until you calibrate the camera
-poses. See [Startup states](/docs/server/camera-calibration#startup-states).
+**Is a missing `camera-pose.json` a problem?** With one camera, no: the
+server writes the identity pose itself at start. With several cameras the
+server starts in “needs setup”, keeps capturing, processing and encoding, and
+sends no video until you calibrate the camera poses. See
+[Startup states](/docs/server/camera-calibration#startup-states).
 
-**What does the server send a browser?** Status and setup: the server's
-hello, snapshots, pings, the setup lock and calibration commands (see
-[Session control](/docs/server/serving#session-control)). Also the colour and depth video of each camera the browser subscribes to.
+**What does the server send a browser?** Status and setup (hello, snapshots,
+pings, the setup lock and calibration commands; see
+[Session control](/docs/server/serving#session-control)), and the colour and
+depth video of each camera the browser subscribes to.
 
 **Why does a server card say “Setup and control only”?** The client can't
 decode the server's HEVC video in this browser, neither with the browser's
-own decoder nor with the client's built-in WebAssembly decoder, so there
-are no point clouds to draw. Setup and the lock still work. Chrome on a
-Linux PC with an NVIDIA GPU has no exact HEVC decoder of its own, so the
-client uses the built-in one there. See
-[Check your browser](/docs/client/browser-requirements). The
-[Operator Console](/docs/operator)'s own controls never receive video; its **Preview** screen opens a separate video connection.
+own decoder nor with its built-in WebAssembly decoder, so there are no point
+clouds to draw. Setup and the lock still work. See
+[Check your browser](/docs/client/browser-requirements).
 
-**Why does the page find the server by itself?** On the server PC, the page
-asks its own address, `/.well-known/orbbec/transport`, for the gateway's
-address and certificate hashes before every connection (transport discovery,
-protocol change 0037). That is why a rotated certificate needs no action.
-It works on `https://` pages and on `http://127.0.0.1` or `http://localhost`.
+The [Operator Console](/docs/operator)'s own controls never receive video; its
+**Preview** screen opens a separate video connection.
+
+**Why does the page find the server by itself?** Before every connection,
+the page asks its own address, `/.well-known/orbbec/transport`, for the
+gateway's address and certificate hashes (transport discovery, protocol
+change 0037). That is why a rotated certificate needs no action. It works on
+`https://` pages and on `http://127.0.0.1` or `http://localhost`.
 
 **The page says the server offers no discovery.** The page's own server
 doesn't answer `/.well-known/orbbec/transport`, for example the client's dev
@@ -11774,10 +12111,12 @@ server. Add the server by its URL instead: see
 **Why can't another computer on the network connect?** By default the
 packaged web page and gateway listen on the server PC only. To let LAN
 browsers view, see
-[Remote viewers on the LAN](/docs/getting-started/install-package#remote-viewers-on-the-lan). If you run your own config and connect by a
-LAN address, the gateway answers HTTP 421 unless that address is in the
-certificate or in `serving.host_names`, and the page's origin must be in
-`serving.allowed_origins` (see [Gateway](/docs/server/serving#gateway)).
+[Remote viewers on the LAN](/docs/getting-started/install-package#remote-viewers-on-the-lan).
+
+With your own config and a LAN address, the gateway answers HTTP 421 unless
+that address is in the certificate or in `serving.host_names`. The page's
+origin must be in `serving.allowed_origins` (see
+[Gateway](/docs/server/serving#gateway)).
 
 **Where do I ask about protocol or wire-format questions?**
 `protocol/wire-format.md` is the normative contract; cross-team changes go

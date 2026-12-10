@@ -2,42 +2,49 @@
 
 
 
-There are four calibration kinds. Each one is a server-side state; a client
-can show it and, for some kinds, run it over a browser session. The
-session also carries live video (see
-[Serve to browsers](/docs/server/serving)).
+There are four calibration kinds. Each is a server-side state; a client can
+show it and, for some kinds, run it over a browser session. The session also
+carries live video (see [Serve to browsers](/docs/server/serving)).
 
-The camera-pose run keeps views by itself while the board is
-held still, sorts them by distance, tilt and image region, and detects the
-board in each camera's own colour image; the Operator Console shows each
-camera's live image with the detected board. See
+## Camera pose [#camera-pose]
+
+The run keeps views by itself while the board is held still, sorts them by
+distance, tilt and image region, and detects the board in each camera's own
+colour image. The Operator Console shows each camera's live image with the
+detected board. See
 [Run a calibration](/docs/server/camera-calibration#run-a-calibration) and
 [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
-These changes were tested in simulation. A camera pair is
-solved from the depth of all shared board views together, and a run needs
-5 views; this is validated only on one lab
-rig (two Femto Bolts: 0.10 px, 7.5 mm between the cameras). Before v0.1.7 a run needed fewer views.
 
-The server solves all camera poses together (a joint rig
-adjustment) and checks the result against targets: 0.5 px reprojection
-error and 10 mm between the cameras of each pair. In simulation, the joint
-solution came within 0.12° and 2.7 to 3.7 mm of the truth. The programme's
-goal is 0.1° and 2 mm; this is not met yet. These joint-solution figures
-are simulated; the rig figures above are the only hardware measurement.
+* A camera pair is solved from the depth of all shared board views together.
+  A run needs 5 views.
+* This is validated only on one lab rig (two Femto Bolts: 0.10 px, 7.5 mm
+  between the cameras).
+* The server solves all camera poses together (a joint rig adjustment) and
+  checks the result against targets: 0.5 px reprojection error and 10 mm
+  between the cameras of each pair.
+* In simulation, the joint solution came within 0.12° and 2.7 to 3.7 mm of
+  the truth. The programme's goal is 0.1° and 2 mm; this is not met yet.
+  These joint-solution figures are simulated; the rig figures above are the
+  only hardware measurement.
 
-The Operator Console shows the figures and advisories in a **Quality**
-section on its calibration screens, and fetches the full report with
-**Calibration report**; see
-[Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
-The client's setup workspace lists the advisories too. After a run,
-`journalctl -u orbbec-streamer` also has one line for the run and one per
-camera and per pair, and each commit writes
-`/var/lib/orbbec-streamer/calibration/camera-pose.report.json`. Short
-codes called advisories flag a calibration you shouldn't trust as it is,
-for example `solved-before-warm-up` when a camera had streamed for less
-than 40 minutes: let the cameras warm up before you calibrate. See
-[Quality figures in the log](/docs/server/camera-calibration#quality-figures-in-the-log) and
-[Advisories](/docs/server/camera-calibration#advisories).
+## Quality report [#quality-report]
+
+* The Operator Console shows the figures and advisories in a **Quality**
+  section on its calibration screens, and fetches the full report with
+  **Calibration report**; see
+  [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
+* The client's setup workspace lists the advisories too.
+* After a run, `journalctl -u orbbec-streamer` has one line for the run and
+  one per camera and per pair. Each commit writes
+  `/var/lib/orbbec-streamer/calibration/camera-pose.report.json`.
+* Advisories are short codes that flag a calibration you shouldn't trust as
+  it is, for example `solved-before-warm-up` when a camera had streamed for
+  less than 40 minutes: let the cameras warm up before you calibrate.
+
+See [Quality figures in the log](/docs/server/camera-calibration#quality-figures-in-the-log)
+and [Advisories](/docs/server/camera-calibration#advisories).
+
+## The four kinds [#the-four-kinds]
 
 | Kind               | On the server                                                                                                                                                                                                                                                                                                                                                                    | From a browser, against a real server                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -58,22 +65,26 @@ and a reason, when:
   background. Wait until the mask engine is ready, or set
   `mask.backend: fill_all` to calibrate on all depth.
 
-A run needs at least four frames' worth of valid depth in one
-camera's depth image; below that it keeps collecting, and fails at the
-deadline with `too few valid depth samples …`. Point the cameras at the
-scene, or widen the configured range (`encoding.depth.minimum_depth_mm`
-and `maximum_depth_mm` in `live.yaml`).
+A run needs at least four frames' worth of valid depth in one camera's
+depth image. Below that it keeps collecting, and fails at the deadline with
+`too few valid depth samples …`. Point the cameras at the scene, or widen
+the configured range (`encoding.depth.minimum_depth_mm` and
+`maximum_depth_mm` in `live.yaml`).
+
 Only one calibration run of any kind runs at a time. Cancelling, releasing
 the lock or disconnecting abandons the run and keeps the profile in force.
 
+## In the Operator Console [#in-the-operator-console]
+
 The [Operator Console](/docs/operator) shows each kind's state under
-**Calibration** on its Overview. Its **Depth range calibration** screen (**Depth
-calibration plot** in the navigation) also runs and commits a depth-quantization calibration: see
+**Calibration** on its Overview. Its **Depth range calibration** screen
+(**Depth calibration plot** in the navigation) also runs and commits a
+depth-quantization calibration; see
 [Calibrate the depth range](/docs/operator#calibrate-the-depth-range). The
 [terminal console](/docs/operator/terminal-console#calibrate-from-a-script)
 does the same from a script with `orbbec-console calibrate depth --commit`.
 
-## Run calibration today [#run-calibration-today]
+## Run calibration [#run-calibration]
 
 Run camera pose and depth quantization on the server:
 

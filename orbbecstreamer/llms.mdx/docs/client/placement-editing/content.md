@@ -24,7 +24,7 @@ Editing and committing a placement need the operator role, which the server give
 ## Start a draft [#start-a-draft]
 
 1. On the server’s card, select **Set up**. See [Set up a server](/docs/client/setup-workspace).
-2. Scroll to **Placement**, below the calibration sections. Its anchor chip, for example **anchor-dev · r1**, names the anchor and revision; **translation** and **rotation** show the server’s placement now.
+2. Scroll to **Placement**, below the calibration sections. Its anchor chip, for example **anchor-dev**, names the anchor (hover for the revision); **translation** and **rotation** show the server’s placement now.
 3. Select **Edit**. A **Draft** chip appears; hover over it for the revision your draft starts from. **Unchanged** turns **Changed** once you edit.
 
 ## Edit the draft with numbers [#edit-the-draft-with-numbers]

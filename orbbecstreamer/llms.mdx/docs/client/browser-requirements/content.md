@@ -23,7 +23,7 @@ HEVC is the video format the servers send. At startup the client also checks tha
 3. If an **i** button follows the chips, select it for the renderer notes, for example `WebGPU not supported`.
 4. Add a server or play a recording. If the browser can’t decode that server’s video, its card shows a **Setup and control only** chip.
 
-<img alt="The header: OrbbecStreamer, the protocol version, the theme button, and the green WebGPU and WebCodecs chips" src="__img0" />
+<img alt="The header: OrbbecStreamer, the theme button, and the green WebGPU and WebCodecs chips" src="__img0" />
 
 With WebGL2, the **View** section says whether it blends; see [Switch blending on or off](/docs/client/viewer#switch-blending-on-or-off). When something is missing:
 

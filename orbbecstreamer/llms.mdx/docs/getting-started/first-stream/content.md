@@ -27,19 +27,22 @@ and at least one Orbbec camera connected:
    cameras**. Opening the cameras can take up to a minute.
 
 **Expected result:** the card connects and shows the server's state and
-calibration chips. With one camera, the point cloud appears: the
-server writes the camera's identity pose at its first start, so there is no
-setup step. Several cameras need a camera-pose calibration with a ChArUco
-board first, in the Operator Console (see
-[Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses)); this
-is validated only on one lab rig. Until then the
-card shows the server needs setup and no point cloud. How much CPU the
-decoder needs depends on the PC; see
-[Check your browser](/docs/client/browser-requirements). If the card shows **Server
-or camera not running**, start the server as in step 1 and connect a
-camera; the card then connects by itself. For other problems, and for
-typing the address and certificate hash by hand, see
-[Add a server](/docs/client/add-a-server).
+calibration chips.
+
+* **One camera:** the point cloud appears. The server writes the identity
+  pose at its first start, so there is no setup step.
+* **Several cameras:** the card shows the server needs setup, with no point
+  cloud, until you calibrate the camera poses with a ChArUco board in the
+  Operator Console (see
+  [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses)).
+  This is validated only on one lab rig.
+* **Server or camera not running:** start the server as in step 1 and
+  connect a camera; the card then connects by itself. For other problems, and
+  for typing the address and certificate hash by hand, see
+  [Add a server](/docs/client/add-a-server).
+
+How much CPU the decoder needs depends on the PC; see
+[Check your browser](/docs/client/browser-requirements).
 
 The [Operator Console](/docs/operator) at
 `http://127.0.0.1:8080/operator` connects the same way. Its
@@ -86,11 +89,10 @@ and at least one attached Orbbec camera.
 
     The terminal redraws a rate table roughly every 5 seconds. After the
     warm-up, every stage should reach your configured frame rate with 0 drops.
-    See [Read the telemetry](/docs/server/telemetry) for what each line means,
-    and [Run the server](/docs/server/running#expected-result) for a full
-    worked log.
+    See [Read the telemetry](/docs/server/telemetry) for each line and
+    [Run the server](/docs/server/running#expected-result) for a worked log.
 
-    Stop it with `Ctrl+C` when you're done; it shuts down cleanly.
+    Stop it with `Ctrl+C`; it shuts down cleanly.
   </Step>
 
   <Step>
@@ -107,14 +109,18 @@ and at least one attached Orbbec camera.
   <Step>
     ## Optional: preview it in the client [#optional-preview-it-in-the-client]
 
-    The browser client can also play back the server's debug recording, without
-    a server. The server writes `manifest.json` at the top of `debug/live/`, and the client opens that folder. In the
-    client, unfold **Open recording** under **Servers**, choose that folder (the one that holds `manifest.json`, not single files) under
-    **Recording folder (with manifest.json)**, or use **Browse for the folder…**,
-    then select **Play recording**. See
-    [Play a recording](/docs/client/playback) for the steps and the manifest
-    format. Desktop Chrome plays a recording, also on a Linux PC with an NVIDIA
-    GPU, where the client uses its built-in WebAssembly decoder; see
+    The browser client can play back the server's debug recording, without a
+    server. The server writes `manifest.json` at the top of `debug/live/`; the
+    client opens that folder:
+
+    1. In the client, unfold **Open recording** under **Servers**.
+    2. Choose the folder that holds `manifest.json` (not single files) under
+       **Recording folder (with manifest.json)**, or use **Browse for the
+       folder…**.
+    3. Select **Play recording**.
+
+    See [Play a recording](/docs/client/playback) for the manifest format.
+    Desktop Chrome plays a recording, also on a Linux PC with an NVIDIA GPU; see
     [Check your browser](/docs/client/browser-requirements).
   </Step>
 </Steps>

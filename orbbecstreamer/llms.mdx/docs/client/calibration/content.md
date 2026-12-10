@@ -8,7 +8,7 @@
 
 The server sends depth as a video in which each pixel is one of 1024 codes, and the client turns each code back into a distance. A depth-quantization calibration measures the depths your cameras see and produces a new code-to-distance mapping, called a **result**. The result comes into force only when you commit it, and then every client uses it.
 
-Each calibration section in the setup view has a state chip, for example **valid · r3**: the state (`missing`, `valid`, `stale`, `running` or `failed`) and the revision in force. Hover over it for the server’s message. Only depth quantization works in the client today. A solved run stays **running** until you commit it; the server sends a result only when you commit or when the run fails.
+Each calibration section in the setup view has a state chip, for example **valid**: the state (`missing`, `valid`, `stale`, `running` or `failed`). Hover over it for the revision in force and the server’s message. Only depth quantization works in the client today. A solved run stays **running** until you commit it; the server sends a result only when you commit or when the run fails.
 
 ## Depth quantization [#depth-quantization]
 

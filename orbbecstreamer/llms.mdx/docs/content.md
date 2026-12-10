@@ -6,13 +6,14 @@ OrbbecStreamer captures colour and depth from Orbbec cameras, processes and
 HEVC-encodes them on an NVIDIA GPU, and streams them over WebTransport to a
 browser client.
 
-A browser on the server PC shows live video: the server
-sends colour and depth to each browser that subscribes (see
+The server sends colour and depth to each browser that subscribes (see
 [Serve to browsers](/docs/server/serving)), and the client draws point clouds
 from them, as it does from [recordings](/docs/client/playback). With one
-camera, a fresh install streams with no setup step. A first stream means
-installing the [release package](/docs/getting-started/install-package),
-starting the server and opening the client on the server PC: see
+camera, a fresh install streams with no setup step.
+
+To get a first stream, install the
+[release package](/docs/getting-started/install-package), start the server
+and open the client on the server PC: see
 [First stream](/docs/getting-started/first-stream).
 
 ## Choose your side [#choose-your-side]

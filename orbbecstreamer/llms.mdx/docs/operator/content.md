@@ -126,11 +126,6 @@ lists **Colour sensor**, **Depth sensor** and **Stream profile**; see
 * **Cameras & sync** lists every camera with its connection (Connected or
   Disconnected) and health (OK, Degraded or Error). Open a row for its depth
   intrinsics. **Refresh** asks the server for its current state again.
-  From v0.1.8, each camera's name carries its depth source: **Measured
-  depth**, **Estimated depth** or **Colour only (no depth)**; see
-  [Use a webcam as a camera](/docs/guides/webcam). In **Preview**, a
-  colour-only camera's depth tile is black by design and reads **No depth:
-  colour-only camera**.
 * **Network**, for the [operator role](#the-operator-role) only, shows
   the network estimates for every connected session. See [Network sensing](/docs/guides/network).
 * **License** shows the server ID, with **Copy server id**.
@@ -218,19 +213,20 @@ something rigid and flat. The screen names it, for example `ChArUco board:
 4 × 6 squares, 105 mm squares, 79 mm markers, dictionary DICT_4X4_50.`
 (the default; see
 [Calibration board](/docs/getting-started/install-package#calibration-board)).
-The screen draws that board and offers **Download board (SVG,
-print at 100 %)**, with `Print at 100 % and check one square measures
-105 mm.` Print the file at 100 % and measure one square. See
-[Camera pose calibration](/docs/server/camera-calibration) for how to
-print the board from the server. You need one person to move the board.
 
-The board can also change while the server runs: edit
-`calibration.board` in `live.yaml` and run `sudo systemctl reload
-orbbec-streamer`, or set it on the console's **Board** screen (below). The committed pose stays
-valid; a run already going keeps the board it started with. If the
-screen's board changes while you watch, a tile's **Board** line adds
-` · board changed`. See [Reload the board without a
-restart](/docs/server/camera-calibration#reload-the-board-without-a-restart).
+* The screen draws that board and offers **Download board (SVG, print at
+  100 %)**, with `Print at 100 % and check one square measures 105 mm.`
+  Print the file at 100 % and measure one square. See
+  [Camera pose calibration](/docs/server/camera-calibration) for how to
+  print the board from the server.
+* You need one person to move the board.
+
+The board can also change while the server runs: edit `calibration.board` in
+`live.yaml` and run `sudo systemctl reload orbbec-streamer`, or set it on the
+console's **Board** screen (below). The committed pose stays valid; a run
+already going keeps the board it started with. If the screen's board changes
+while you watch, a tile's **Board** line adds ` · board changed`. See
+[Reload the board without a restart](/docs/server/camera-calibration#reload-the-board-without-a-restart).
 
 1. Select **Take setup lock**.
 
@@ -256,9 +252,8 @@ restart](/docs/server/camera-calibration#reload-the-board-without-a-restart).
    tells you what to do next, for example `Show the board to Camera 2.` or
    `Hold the board where Camera 2 and a neighbouring camera both see it.`
 
-   Each tile shows the camera's live colour image, with the
-   board corners and marker outlines the server detected drawn on it, and
-   a **Board** line: `Board seen (38 corners)` or `Board not seen`. The
+   Each tile shows the camera's live colour image, with the board corners
+   and marker outlines the server detected drawn on it, and a **Board** line: `Board seen (38 corners)` or `Board not seen`. The
    tile's title adds the detection rate, for example `Detection 15 Hz`.
    Watch for `Board seen` on at least two cameras at once where they
    overlap.
@@ -515,29 +510,34 @@ controls work without it.
 
 <img alt="Live preview in Cloud view: the two cameras' points drawn in 3D, with Pause drawing, Frame all and Reset view" src="__img5" />
 
-*Captured from the operator team's test harness: the pictures are a synthetic
-test pattern, not a camera, and the version badge reads `v0.0.0-dev`.*
+*The pictures are a synthetic test pattern, not a camera.*
 
 The preview needs a server that is streaming. Otherwise it reads, for
-example, **No preview while streaming is off**.
+example, **No preview while streaming is off**. A tile that has no picture
+yet reads **Waiting for first frame**.
 
-An operator session also gets a preview while the server
-needs setup, before the camera poses are committed. It reads **Uncalibrated
-preview · foreground only · each camera is drawn in its own frame, so clouds
-do not line up yet**. Until the first-run segmentation engine is ready it
-adds **Whole scene may be shown until the foreground engine is ready.**
-Viewer sessions, and the client, keep waiting for the committed pose. A tile that has no picture yet reads
-**Waiting for first frame**. The preview needs WebGPU and an HEVC decoder,
-as the client does; how much CPU decoding takes depends on the PC (see
-[Check your browser](/docs/client/browser-requirements)). If
-WebGPU runs only in software or fails at its first frame, the preview draws
-with WebGL2 and shows an amber notice with a **What to do** link. WebGL2 blends overlapping cameras; it turns blending off where it
-can't work well (software drawing, no 16-bit float targets, or too slow),
-and in the client **Blend anyway** in the **View** section forces it; see
-[When blending turns itself off](/docs/client/viewer#when-blending-turns-itself-off).
-It shows one too if the GPU stops while you watch and doesn't
-recover. See
-[When WebGPU can't draw](/docs/client/browser-requirements#when-webgpu-cant-draw).
+### Before the camera poses are committed [#before-the-camera-poses-are-committed]
+
+An operator session also gets a preview while the server needs setup. It
+reads **Uncalibrated preview · foreground only · each camera is drawn in its
+own frame, so clouds do not line up yet**. Until the first-run segmentation
+engine is ready it adds **Whole scene may be shown until the foreground
+engine is ready.** Viewer sessions, and the client, keep waiting for the
+committed pose.
+
+### Browser support [#browser-support]
+
+* The preview needs WebGPU and an HEVC decoder, as the client does; how much
+  CPU decoding takes depends on the PC (see
+  [Check your browser](/docs/client/browser-requirements)).
+* If WebGPU runs only in software, fails at its first frame, or the GPU
+  stops while you watch and doesn't recover, the preview draws with WebGL2
+  and shows an amber notice with a **What to do** link; see
+  [When WebGPU can't draw](/docs/client/browser-requirements#when-webgpu-cant-draw).
+* WebGL2 blends overlapping cameras. It turns blending off where it can't
+  work well (software drawing, no 16-bit float targets, or too slow); in the
+  client, **Blend anyway** in the **View** section forces it. See
+  [When blending turns itself off](/docs/client/viewer#when-blending-turns-itself-off).
 
 ## The setup checklist [#the-setup-checklist]
 
@@ -552,7 +552,7 @@ The **Setup checklist** has six steps. Each shows the state of one part of the s
 | **Floor**       | Optional: measure the floor plane; see [Measure the floor](#measure-the-floor). Shown when the server supports it. |
 | **Live**        | Streams are available.                                                                                             |
 
-The License step is hidden in this release. Apart from the camera-pose
+The License step is hidden. Apart from the camera-pose
 screen in the **Calibration** step, the checklist only moves
 between steps; it doesn't set anything itself. Change settings on the
 screens above.
@@ -588,12 +588,12 @@ the Cameras panel has no rows and reads one of these:
 The sensor and stream profile screens show the same text, and a
 calibration can't start until the cameras run.
 
-## What this release doesn't show [#what-this-release-doesnt-show]
+## What the console doesn't show [#what-the-console-doesnt-show]
 
 Some rows read **Not reported** or **Not measured**: the server can't send
 that information yet. Each row names the protocol change it waits for.
 
-| Not shown with an older server              | Needs                |
+| Not shown                                   | Needs                |
 | ------------------------------------------- | -------------------- |
 | Camera model, serial, firmware and USB link | Protocol change 0027 |
 | License state and activation                | Protocol change 0031 |
@@ -638,6 +638,6 @@ the package). After a rotation, enter the new hash, or use discovery.
 | **This console does not match the server**                                                | The page is from another version than the server. Select **Reload**.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | **The server closed the session**                                                         | A bug in the console or the server. Select **Copy details**, then **Reload**, and report the copied text if it repeats.                                                                                                                                                                                                                                                                                                                                                                                                                |
 | **No cameras reported**                                                                   | The server sees no camera. Check the USB 3 cable and `journalctl -u orbbec-streamer`, then select **Refresh**.                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| The console opens as **Opened as viewer** on the server PC                                | The page's address isn't a console origin, or `serving.console_origins` is missing from a `live.yaml` you kept from an older version. See [The operator role](#the-operator-role) and [Upgrade](/docs/getting-started/install-package#upgrade).                                                                                                                                                                                                                                                                                        |
+| The console opens as **Opened as viewer** on the server PC                                | The page's address isn't a console origin, or `serving.console_origins` is missing from your `live.yaml`. See [The operator role](#the-operator-role).                                                                                                                                                                                                                                                                                                                                                                                 |
 | Sensor and profile screens read `Cameras are closed. Start the cameras to see them here.` | The cameras are closed. Select **Start cameras** on **Overview**, or on the server's card in the [client](/docs/client/server-card).                                                                                                                                                                                                                                                                                                                                                                                                   |
 | It doesn't work from another computer                                                     | Expected: the console opens on the server PC only. Other computers get `404` even with LAN viewers on. Other computers can view the cameras; see [Remote viewers on the LAN](/docs/getting-started/install-package#remote-viewers-on-the-lan).                                                                                                                                                                                                                                                                                         |

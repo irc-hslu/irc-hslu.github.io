@@ -88,14 +88,16 @@ server; the console retries by itself.
 The server separates a viewer role from an operator
 role (see [The operator role](/docs/operator#the-operator-role)).
 
-`orbbec-console` asks for the operator role. The server gives
-it when the console runs on the server PC and `serving.allow_missing_origin`
-is `true`, as the package sets it. The header shows its role after the
-server line: **Role: Operator** or **Role: Viewer (no setup lock)**. Only an operator can take the setup lock and calibrate the depth
-range. As a viewer, `l` and `calibrate` don't try; they print `The setup
-lock needs the operator role: run this console on the server machine; the
-server must allow connections without Origin (serving.allow_missing_origin).`
-and `calibrate` exits with code `9`.
+`orbbec-console` asks for the operator role. The server gives it when the
+console runs on the server PC and `serving.allow_missing_origin` is `true`,
+as the package sets it. The header shows the role after the server line:
+**Role: Operator** or **Role: Viewer (no setup lock)**.
+
+Only an operator can take the setup lock and calibrate the depth range. As a
+viewer, `l` and `calibrate` don't try; they print `The setup lock needs the
+operator role: run this console on the server machine; the server must allow
+connections without Origin (serving.allow_missing_origin).` and `calibrate`
+exits with code `9`.
 
 | It can                                                           | It can't                                                              |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -108,11 +110,10 @@ holder to leave setup, or take the lock over in the browser console.
 
 ### With the cameras closed [#with-the-cameras-closed]
 
-The server keeps its cameras closed after it starts,
-until a client opens them, unless `serving.start_capture_on_launch` is
-`true` in `live.yaml` (the package doesn't set it). The
-terminal console connects while the cameras are
-closed. It shows status but can't open the cameras: use **Start cameras**
+The server keeps its cameras closed after it starts, until a client opens
+them, unless `serving.start_capture_on_launch` is `true` in `live.yaml` (the
+package doesn't set it). The terminal console connects while the cameras are
+closed. It shows status but can't open them: use **Start cameras**
 in the browser [Operator Console](/docs/operator#cameras-closed) or on the
 server's card in the [client](/docs/client/server-card).
 
@@ -157,13 +158,13 @@ message, then exits:
 orbbec-console calibrate depth --commit
 ```
 
-The console calibrates the depth range. It also calibrates a
-missing camera pose, because it has the
+The console calibrates the depth range. It also calibrates a missing camera
+pose, because it has the
 [operator role](#what-the-terminal-console-cant-do) on the server PC.
 
-Without `--commit`, the run
-stops at a solved result without committing it. `--timeout 120s` sets how
-long to wait. `Ctrl+C` cancels the run and releases the setup lock.
+* Without `--commit`, the run stops at a solved result without committing it.
+* `--timeout 120s` sets how long to wait.
+* `Ctrl+C` cancels the run and releases the setup lock.
 
 | Exit code | Meaning                                                                                   |
 | --------- | ----------------------------------------------------------------------------------------- |
@@ -263,13 +264,13 @@ from `/etc/orbbec-streamer/tls/public/transport.json` before every
 connection, so a rotated certificate needs no action.
 
 The address in that file is `https://127.0.0.1:4443/orbbec` unless you set
-another one. If you moved the server's WebTransport endpoint, add
-`transport_url = https://<IP address>:<port>/orbbec` under `[tls]` in
-`/etc/orbbec-streamer/tls.conf` and run
-`sudo systemctl start orbbec-tls-renew.service`, or wait up to an hour for
-its timer. It rewrites the file even when no certificate is due. The host must be an IP
-address, not a name. Any other value is ignored with a warning, and the
-default stays.
+another one. If you moved the server's WebTransport endpoint:
+
+1. Add `transport_url = https://<IP address>:<port>/orbbec` under `[tls]` in
+   `/etc/orbbec-streamer/tls.conf`. The host must be an IP address, not a
+   name. Any other value is ignored with a warning, and the default stays.
+2. Run `sudo systemctl start orbbec-tls-renew.service`, or wait up to an hour
+   for its timer. It rewrites the file even when no certificate is due.
 
 ## Troubleshooting [#troubleshooting]
 

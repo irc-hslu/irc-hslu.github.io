@@ -23,7 +23,7 @@ It refines poses that are already valid; it does not replace the first calibrati
 4. While it runs, the section shows how many windows were accepted and rejected, with the last reason for a rejection; a line per pair of cameras (the first few, then **+N more**); and, once the server has tried a solve, the candidate it reached. Nothing is in force yet.
 5. When the run is solved, the chip reads **solved, awaiting commit** and **Commit** appears next to **Cancel**. Select **Commit** to keep the result, or **Cancel** to throw it away.
 
-After **Commit**, the chip reads for example **valid · r4**, and two lines under it describe the committed refinement: how closely the surfaces agree and how closely neighbouring cameras agree, and how many cameras were refined and by how much the held-out fit improved. Amber boxes under them list advisories, each with **Next:** and what to do about it.
+After **Commit**, the chip reads **valid**, and two lines under it describe the committed refinement: how closely the surfaces agree and how closely neighbouring cameras agree, and how many cameras were refined and by how much the held-out fit improved. Amber boxes under them list advisories, each with **Next:** and what to do about it.
 
 Poses that came from a refinement have no board quality report; the camera-pose step says so in an advisory.
 

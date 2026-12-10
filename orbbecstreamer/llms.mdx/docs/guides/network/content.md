@@ -10,8 +10,8 @@
 a server and a viewer. It only measures and reports. It does not change the
 bitrate, the encoder settings or what the server sends.
 
-It is part of protocol 1.2 (change 0018). It works only
-between a server and a viewer that both support it.
+It is part of protocol 1.2 (change 0018) and works only between a server
+and a viewer that both support it.
 
 ## How it works [#how-it-works]
 
@@ -111,22 +111,21 @@ The columns are **Session**, **Role**, **Peer**, **Server to client rate
 **Report age**. The small bars after a number show its confidence. Select
 **+** on a row for its **Measurement details**.
 
-**Media, Mbit/s** shows the rate of media the server hands to
-the session's connection. It is what
-the server sends, not what the path could carry. Nothing acts on these
-numbers yet.
+**Media, Mbit/s** is the rate of media the server hands to the session's
+connection: what the server sends, not what the path could carry. Nothing
+acts on these numbers.
 
 <img alt="A session's measurement details: each measure with its lower-bound mark, confidence and number of samples" src="__img1" />
 
 How to read the cells:
 
-| You see                | Meaning                                                                                            |
-| ---------------------- | -------------------------------------------------------------------------------------------------- |
-| `≥` before a value     | A lower bound: the real value is at least this high. Screen readers say "at least".                |
-| `— not measured`       | No valid estimate yet, or one the browser can't give.                                              |
-| `not reporting`        | The session's client sends no network reports, for example a client that predates network sensing. |
-| `no client report yet` | The client reports, but its first report hasn't arrived.                                           |
-| `unknown`              | The server sent a value this console doesn't know.                                                 |
+| You see                | Meaning                                                                                      |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| `≥` before a value     | A lower bound: the real value is at least this high. Screen readers say "at least".          |
+| `— not measured`       | No valid estimate yet, or one the browser can't give.                                        |
+| `not reporting`        | The session's client sends no network reports, for example a client without network sensing. |
+| `no client report yet` | The client reports, but its first report hasn't arrived.                                     |
+| `unknown`              | The server sent a value this console doesn't know.                                           |
 
 **Loss s→c** is only the loss from the server to the viewer: the browser
 doesn't expose the loss in the other direction.
@@ -136,13 +135,13 @@ worst loss …`, with the same `≥` and `(low confidence)` marks.
 
 Other messages on the panel:
 
-| Message                                                                          | Meaning                                                        |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `This server does not report network numbers. It needs protocol 1.2 or later; …` | The server is v0.1.0 or older. Update the server, then reload. |
-| `Waiting for network telemetry`                                                  | The panel has opened and the first report hasn't arrived yet.  |
-| `Network telemetry stopped arriving. Values shown are as of …`                   | Reports stopped; the numbers are from that time.               |
-| `The server lists at most 64 sessions. More may be connected and are not shown.` | The server caps the list.                                      |
-| `No other sessions are connected.`                                               | Only this console is connected.                                |
+| Message                                                                          | Meaning                                                                   |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `This server does not report network numbers. It needs protocol 1.2 or later; …` | The server does not support protocol 1.2. Update the server, then reload. |
+| `Waiting for network telemetry`                                                  | The panel has opened and the first report hasn't arrived yet.             |
+| `Network telemetry stopped arriving. Values shown are as of …`                   | Reports stopped; the numbers are from that time.                          |
+| `The server lists at most 64 sessions. More may be connected and are not shown.` | The server caps the list.                                                 |
+| `No other sessions are connected.`                                               | Only this console is connected.                                           |
 
 ## Active probes [#active-probes]
 
@@ -160,12 +159,7 @@ serving:
 ```
 
 Leave them off. They are for the team's two-host measurements, which have
-not passed yet, and they add traffic on top of the live streams. The
-release notes say when the default changes.
-
-Before you downgrade to a server older than v0.1.1, delete the line from
-`live.yaml`: that server refuses to start with
-`Unsupported serving key: network_probes`.
+not passed yet, and they add traffic on top of the live streams.
 
 ## See also [#see-also]
 
