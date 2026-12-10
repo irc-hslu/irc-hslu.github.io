@@ -138,9 +138,44 @@ cd client
 
 The [mock server](/docs/client/developer/mock-server) implements the server side of the feature with the option `networkSensing: true`. It lists the feature for a client that offered it, records each report (`session.networkReports`) and sends reports only when a test asks (`sendNetworkReport`, `sendNetworkSessions`). It never invents estimates unless you ask for scripted sessions (next).
 
-The stream-header vectors 1 to 4 and 24 to 31 are `STREAM_HEADER_VECTORS` in the same file, checked in `networkProbeVectors.test.ts` (header parser and the real transport); the new expectation `ignore-stream` means the stream is cancelled and the session goes on. Other tests: `probeReceiver.test.ts`, `probeSender.test.ts`, `networkProbeConnection.test.ts` (the feature matrix, reconnect cleanup), `networkProbeSensor.test.ts`, `networkProbeAdapter.test.ts`, `streamCredit.test.ts`.
+The stream-header vectors 1 to 4 and 24 to 31 are `STREAM_HEADER_VECTORS` in the same file, checked in `networkProbeVectors.test.ts` (header parser and the real transport); the new expectation `ignore-stream` means the stream is cancelled and the session goes on. On the simulated link: `simulatedLink.test.ts` (the shaper), `networkSimulatedLink.test.ts` (caps, RTT, loss) and `networkSimulatedLinkSession.test.ts` (step change, cadence, probe budget and holds, nulls), `devNetsim.test.ts` (`?netsim`). Other tests: `probeReceiver.test.ts`, `probeSender.test.ts`, `networkProbeConnection.test.ts` (the feature matrix, reconnect cleanup), `networkProbeSensor.test.ts`, `networkProbeAdapter.test.ts`, `streamCredit.test.ts`.
 
 The conformance vectors for the messages (23 control frames: 20 of the change request and 3 from the A6 review, including the tolerant-reader case that only a session reader can run) are defined in `client/src/tests/networkVectors.ts` and checked by `networkVectors.test.ts`. They are exported to `protocol/vectors` with `npm run protocol:export` (protocol 1.2, PR #343).
+
+## Accuracy on a simulated link [#accuracy-on-a-simulated-link]
+
+Every number in this section comes from a **simulated link**. The tests in `networkSimulatedLink*.test.ts` run the real sensor, the c→s probe sender, the s→c probe receiver and the media burst meters over `SimulatedLink` (`src/connections/simulatedLink.ts`), with a scripted server around them (`src/tests/netSimRig.ts`: hello, pongs, one 15 Mbit/s media stream with a 1 s GOP, s→c probe trains within the budget). Time is virtual, so a run is reproducible bit for bit.
+
+The link is a model, not QUIC. It has a token bucket per direction (a bottleneck that serialises 1200-byte packets at the cap, behind a drop-tail queue), a one-way delay, uniform jitter per packet, random loss and a 1 ms read granularity. A lost or dropped packet is sent again after one round trip and its stream delivers in order, so loss shows as a stall. It has no congestion control: the scripted server skips a frame while more than 100 ms are queued, and nothing else adapts. The size of a stall after a loss is therefore an upper bound on what a real connection holds back. It proves that the client's arithmetic and state machines give the right numbers when the transport behaves as modelled. It does not prove anything about Chrome's read chunking or a real server's pacing.
+
+Measured on it (1 ms jitter each way, 15 Mbit/s media, 45 to 60 s of virtual time):
+
+| Link                        | What the client reports                      | Truth             | Error                                      |
+| --------------------------- | -------------------------------------------- | ----------------- | ------------------------------------------ |
+| Cap 5 Mbit/s                | arrival 5.00, burst 5.00 (high)              | 5                 | 0 %                                        |
+| Cap 20 Mbit/s               | arrival 15.01, burst 19.88 (high)            | media 15, cap 20  | 0.1 %, -0.6 %                              |
+| Cap 100 Mbit/s              | arrival 15.01, burst 95.2 to 97.5 (high)     | media 15, cap 100 | 0.1 %, -2.5 to -4.8 %                      |
+| RTT 2, 20, 80 ms, idle      | `pingMinUs` 4, 22, 82 ms (3 samples, medium) | 2, 20, 80         | +2 ms (jitter and read grain of both legs) |
+| Loss 0, 1, 5 % at 20 Mbit/s | arrival 15.01, 15.03, 15.03                  | 15                | 0.2 %                                      |
+
+* **Arrival** is within 5 % of the media rate when the link carries it, and equals the cap when it does not (the CR's acceptance criterion J). Probe bytes count in it, which is why it reads 15.4 Mbit/s in a window with a train.
+* **Burst rate** is a lower bound and stays at or below the cap, 0 to 5 % under it on a clean link. The cost of the 1 ms read granularity is the missing 2.5 to 4.8 % at 100 Mbit/s. At 1 Gbit/s (`?netsim=lan`) every record arrives in three reads or fewer, so no sample passes the 4-read test and `burstRateBps` stays `null`: unmeasurable, reported as such.
+* **RTT** from pings is the minimum of the last 30 s. On an idle link it is the base RTT plus the jitter. With media on a link that is close to full it includes the queue (141 ms on 5 Mbit/s with the 100 ms backlog the scripted server tolerates): it is the RTT a packet sees, not the propagation delay.
+* **Step change**, cap 100 to 10 Mbit/s: arrival is within 5 % of the new rate 5.3 s later (its window is 5 s), a `change` report carrying the lower burst rate goes out at 5.8 s, and the burst is at or below 11 Mbit/s from 6.5 s (its window is 10 s). Going back up, the burst passes 90 Mbit/s after 6.5 s. An abrupt collapse (100 to 2 Mbit/s) sends a `change` report within 4 s; a gradual drop of the arrival rate does not, because the 3 s trigger value moves less than 25 % between two reports, and the next periodic report carries it anyway.
+* **Reports** come once a second (950 to 1100 ms), `intervalMs` is the true spacing, `sequence` has no gaps, and never more than 4 go out in a rolling second, also on a link with 6 ms jitter and 1 % loss.
+* **Active probes** (c→s): none in the first 30 s, then one 32 KiB train per 30 s, at most 64 KiB in any 60 s, far under 5 % of the media bytes. With a fresh `c2s.trainRateBps` from the server the client stands down for 120 s. Held with the right reason during a calibration, during capture start and for 10 s after it, and while the page is hidden, when the scripted server also starts no s→c train.
+* **Unmeasurable** stays `null` on every link: `rtt.smoothedUs`, `minUs`, `variationUs` (no `getStats`), queue delay, client loss, send rate and the counters; `stats` is `unavailable`; with no media and no train `burstRateBps` is `null`.
+
+**Two gaps it found, not fixed here** (both are `it.fails` tests that will turn red when fixed):
+
+* With loss, the burst rate can be far too high. After a lost packet the stream holds back what arrives behind it and delivers it in a few reads one round trip later. Five reads, 1 ms apart, the first of 5 % of the record, pass the 4-read, 25 % and 8 ms test, so a 355 Mbit/s sample appears on a 20 Mbit/s link at 5 % loss. With one or two valid samples in the 10 s window the median is that sample, and it is reported as a lower bound with `low` confidence. With `medium` or `high` confidence no value exceeded the cap by more than 10 % at 0, 1 and 5 % loss. At 1 % loss 19 % of the reports carry no burst rate; at 5 % it is 49 %. The remedy is a change to C.2, proposed as change request 0051 (report only from 3 valid samples; with it the worst estimate in the simulation is 18.6 Mbit/s); it is the arbiter's call.
+* The s→c caps are enforced by the server only. The receiver reads every well-formed train, one at a time. A train that arrives during a calibration, or beyond 5 % of the media bytes in a minute, is read and counted. The change request says the receiver enforces the caps as well as the sender but not how, so the client does not guess.
+
+What this does **not** show, and still needs a real server and link: Chrome's actual read chunking on the dispersion validity test, QUIC's congestion window and pacing against the probe sizes, `getStats()` on a build that has it, the real gateway's c→s caps, and the `tc tbf` and `tc netem` accuracy runs of the change request.
+
+### Try it by hand [#try-it-by-hand]
+
+In the development build, add `?netsim=lan`, `?netsim=wifi-busy` or `?netsim=dsl` to the page address before you select **Add mock server**. The mock's sessions then run over the simulated link (`lan` 1 Gbit/s and 0.5 ms RTT, `wifi-busy` 40 Mbit/s, 8 ms RTT, 6 ms jitter, 1 % loss, `dsl` 8 Mbit/s, 30 ms RTT, 400 kB queue), the server's name reads `Dev mock server (SIMULATED LINK: <preset>)` and the card's network line shows the client's own numbers. Without `client/reference/hevc-web/` the mock sends no media, so only the RTT is informative: in headless Chrome for Testing 155 the card showed an RTT of 32.6 to 34.6 ms on `dsl` and 12.5 to 14.7 ms on `wifi-busy` (simulated). `node scripts/qa/netsim.mjs <port>` repeats that run.
 
 ## Evidence for the cost gate (CR 0018 J) [#evidence-for-the-cost-gate-cr-0018-j]
 
@@ -151,7 +186,7 @@ The client side of the acceptance evidence needs a live server with `serving.net
 * On the dev server, `?networkSensing=0|1`, `?networkProbes=0|1` and `?latencyProbe=1` switch the offer for one page load (same build, off versus on), and `window.__orbbec.network(entryId)` and `window.__orbbec.latency(entryId)` return the probe accounting and the media burst totals (`mediaBurst`) with the latest reports, and the per-stage latency report.
 * `npm run bench:e2e -- --byob --sensing` adds the sensor's per-read counter to the Node media-path benchmark. Three runs each on this machine: p50 of the first upload after a stream rotation 0.4 to 0.9 ms with and without it, the same range as `main` (0.4 to 0.5 ms), so within noise.
 
-Still to run live: capture to present p50/p99 with probes forced by a 4 s GOP (limits 0.5 ms and 2 ms), probe bytes and time from the server's `bytesLast60s` and `activeMsLast60s` (limits 5 % and 3 s per minute), the perf harness with sensing on, and the `tc tbf` accuracy runs.
+Still to run live: capture to present p50/p99 with probes forced by a 4 s GOP (limits 0.5 ms and 2 ms), probe bytes and time from the server's `bytesLast60s` and `activeMsLast60s` (limits 5 % and 3 s per minute), the perf harness with sensing on, and the `tc tbf` and `tc netem` accuracy runs. The arithmetic and the state machines behind them are checked on a simulated link (above); what the simulation cannot say is listed there.
 
 ## Troubleshooting [#troubleshooting]
 
