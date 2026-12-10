@@ -206,7 +206,13 @@ The client sees one `trial-start` per page. When the server switches replay clip
 Two scripts in `client/scripts/study/` (Node 22, no install):
 
 1. **Plan.** `node plan.mjs --pid P07 --n 7 --base https://<server-hostname>.local:8443/ --delays delays.json --screen-cm 69` prints the pages of participant 7 as a checklist. The displays come in blocks, ordered by participant (all 6 orders of the 3 displays). Inside a block the two representations alternate, and the starting one flips every 6 participants, so 12 participants cover every combination. Each block is an SSQ page, the two cells and another SSQ page, with a 2 min break after the headset block. `delays.json` maps a cell to its added delay, for example `{ "video-monitor": 40 }`. A cell it leaves out gets 0 ms and is named at the top.
-2. **Run.** Open each page in turn and press **Download session log** at the end of each one. Inside a cell page the server switches the replay clips; the page stays open.
+2. **Run.** On the server machine, start the experimenter page: `node experimenter.mjs --pid P07 --n 7 --base https://<server-hostname>.local:8443/ --clips clips.json --delays delays.json`, then open `http://127.0.0.1:8090/`. It shows the same pages as the plan, one step at a time, with a timer for the session and the step.
+
+   * **Clips.** `clips.json` lists the server's clip ids: `{ "practice": ["p1"], "spatial": ["m1", "m2"], "rating": ["r1", "r2"] }`. Each cell gets the practice clips (first cell of a display block only), then the spatial clips, then the rating clips, shuffled per participant and cell; the same participant always gets the same order. **Start first clip** and **Next clip** (key `N`) tell the server to switch through its clip endpoint (`127.0.0.1:8099`, `--admin` to change it); the participant page stays open. A refused switch shows the server's answer and does not move on.
+   * **Steps.** **Next step** (key `S`) moves to the next page. Open the participant page from the link, or point the study PC's browser at `http://<listen>/go`, which always redirects to the current page (start with `--listen <LAN address>:8090` for that).
+   * **Log.** Every step, clip switch (with the server's `clipSeq`), refused switch and note goes to `/mnt/data8/orbbec/paper/sessions/<pid>/experimenter.jsonl` (`--out` to change it). Restarting with the same `--pid` resumes at the logged step and clip.
+
+   Press **Download session log** at the end of each participant page.
 3. **Collect.** `node collect.mjs --logs <folder of logs> --server-log <server frame log> --out <folder>` writes:
 
    * `sessions.csv`: one row per page, with its duration, response count, frames shown, capture-to-present p50 and p95 (median over the 1 Hz samples), stalls, drops and why it stopped.
@@ -214,6 +220,7 @@ Two scripts in `client/scripts/study/` (Node 22, no install):
    * `ssq.csv`: the SSQ scores per page (nausea, oculomotor, disorientation and total, with the Kennedy weights).
 
    The join matches each frame's bundle and capture time to the server frame log, as in [Latency](/docs/client/developer/latency).
+4. **Dry run.** Before a study day, `node dry-run.mjs --server https://127.0.0.1:4443/orbbec --cert-hash-file <gateway-cert.sha256> --clips clips.json --server-log <frames.jsonl>` plays a whole session on a replay server in headless Chrome for Testing, with no participant. It fills each SSQ page, switches through every clip and answers, then checks that every answer was assigned to the clip on screen. It writes the logs, the tables and `report.json` under `/mnt/data8/orbbec/paper/dry-run/`. It uses port 5173. Headless Chrome has no headset or 3D display, so those cells must refuse, and the report says so.
 
 ## The latency probe [#the-latency-probe]
 
@@ -230,7 +237,7 @@ The headset cells run as PC VR: a Quest 3 over Meta Quest Link or Air Link, and 
 
 Chrome reports the controllers as `oculus-touch`.
 
-Until the next release, a second PC on the LAN needs the Chrome flag in [Remote viewers on the LAN](/docs/getting-started/install-package#remote-viewers-on-the-lan).
+A second PC on the LAN needs no flag; if it cannot connect, see [Remote viewers on the LAN](/docs/getting-started/install-package#remote-viewers-on-the-lan).
 
 ### Dry run without a headset [#dry-run-without-a-headset]
 
