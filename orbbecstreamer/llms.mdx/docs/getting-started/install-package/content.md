@@ -9,38 +9,35 @@ Nothing is built from source. To build from source instead, see
 
 <Callout type="warn">
   This is a non-commercial proof of concept (GPL-3.0 segmenter, no licence
-  check), for evaluation only. Browsers on the server PC get status, setup
-  and the cameras' colour and depth (see
-  [Serve to browsers](/docs/server/serving)). Browsers on other computers in
-  the LAN can view the cameras if you turn that on; see
-  [Remote viewers on the LAN](#remote-viewers-on-the-lan). It is installed
-  and validated on one lab rig only.
+  check), for evaluation only, validated on one lab rig. Browsers on the
+  server PC get status, setup and the cameras' colour and depth (see
+  [Serve to browsers](/docs/server/serving)). Other computers in the LAN can
+  view the cameras if you turn that on; see
+  [Remote viewers on the LAN](#remote-viewers-on-the-lan).
 </Callout>
 
 <Steps>
   <Step>
     ## Check your machine [#check-your-machine]
 
-    * **Ubuntu 26.04.** The package is built against its C library and FFmpeg 8;
-      other releases aren't supported yet.
+    * **Ubuntu 26.04.** Other releases aren't supported yet.
     * **An NVIDIA GPU** with compute capability 7.5 or newer.
     * **The NVIDIA driver 580 or newer, installed by you**, for example
-      `sudo apt install nvidia-open` from NVIDIA's apt repository, then a reboot.
-      The package neither contains nor installs a driver.
+      `sudo apt install nvidia-open`, then a reboot. The package doesn't install
+      a driver.
     * **One or more Orbbec cameras** on USB 3. Two or more also need sync
       cables between them; see [More than one camera](#more-than-one-camera).
 
     <Callout type="info" title="Recommended hardware (provisional; measured on stand-ins)">
-      The team tested the server on an RTX 4090. For 2 cameras it expects the
-      server PC to need at least an RTX 3060-class GPU, 8 CPU cores and 16 GB of
-      RAM; the team has not tested that minimum yet. The machine
-      check warns when the PC is below it (see [Check the machine](#check-the-machine)).
+      Tested on an RTX 4090. For 2 cameras the server PC is expected to need at
+      least an RTX 3060-class GPU, 8 CPU cores and 16 GB of RAM (not yet
+      tested). The machine check warns below that (see
+      [Check the machine](#check-the-machine)).
 
-      A computer that views the cameras needs a CPU with 4 cores and 8 threads
-      at 3.0 GHz or faster, 8 GB of RAM, a GPU that supports WebGL2, a current
-      Chrome or Edge, and wired 1 Gbit/s Ethernet. See
-      [Minimum viewer hardware](/docs/client/browser-requirements#minimum-viewer-hardware)
-      for how it was measured.
+      A viewing computer needs a 4-core, 8-thread CPU at 3.0 GHz or faster, 8 GB
+      of RAM, a WebGL2 GPU, a current Chrome or Edge, and wired 1 Gbit/s
+      Ethernet. See
+      [Minimum viewer hardware](/docs/client/browser-requirements#minimum-viewer-hardware).
     </Callout>
 
     Check the driver:
@@ -70,8 +67,8 @@ Nothing is built from source. To build from source instead, see
 
     Download `orbbec-streamer_0.1.7-1_amd64.deb` from the
     [v0.1.7 release](https://github.com/irc-hslu/orbbecstreamer/releases/tag/v0.1.7),
-    together with `SHA256SUMS`, or from the release link you were given. In
-    the download folder, check the file, then install it:
+    with `SHA256SUMS`, or from the release link you were given. In the download
+    folder, check the file, then install it:
 
     ```bash
     sha256sum --check --ignore-missing SHA256SUMS
@@ -80,11 +77,7 @@ Nothing is built from source. To build from source instead, see
 
     `sha256sum` must print `orbbec-streamer_0.1.7-1_amd64.deb: OK`. The
     release lists its SHA-256 as `c7b6723a998727b0e13931f9154c2a81ae82e0a82373854a38dcb6f9020dea03`.
-
-    The release page is in a private repository: only people with access can
-    download from there. There is no public download yet. The release also
-    carries the segmentation model's source and a relink kit for the client's
-    video decoder (an LGPL requirement); you don't need either to install.
+    The release page is in a private repository; there is no public download yet.
 
     The install:
 
@@ -93,20 +86,17 @@ Nothing is built from source. To build from source instead, see
       `/var/lib/orbbec-streamer` and the TLS certificates in
       `/etc/orbbec-streamer/tls`;
     * installs the udev rules for the cameras;
-    * runs the machine check (below), which only reports and never stops the
-      install;
-    * starts `orbbec-streamer-web` and the certificate renewal timer
-      `orbbec-tls-renew.timer`;
-    * enables and starts the server service
-      `orbbec-streamer` with the cameras closed. You open them from the client
-      or the Operator Console with **Start cameras**. It prints:
+    * runs the machine check (below), which only reports;
+    * starts `orbbec-streamer-web` and `orbbec-tls-renew.timer`;
+    * enables and starts `orbbec-streamer` with the cameras closed. You open them
+      from the client or the Operator Console with **Start cameras**. It prints:
 
     ```text
     orbbec-streamer: installed and started; cameras closed until an app opens them: http://127.0.0.1:8080 (Start cameras), http://127.0.0.1:8080/operator or orbbec-console
     orbbec-streamer: the first start builds the segmentation engine for this GPU (minutes); follow it with: journalctl -fu orbbec-streamer
     ```
 
-    To stop the server and keep it off at boot:
+    To keep the server off at boot:
 
     ```bash
     sudo systemctl disable --now orbbec-streamer
@@ -125,7 +115,6 @@ Nothing is built from source. To build from source instead, see
     ```text
     PASS  nvidia-driver                driver 580.178.04 (minimum 580)
     PASS  gpu-compute-capability       NVIDIA GeForce RTX 4090 sm_89 (minimum sm_75)
-    PASS  driver-libraries             libcuda.so.1, libnvidia-ml.so.1 (NVML) and libnvidia-encode.so.1 (NVENC) present
     PASS  cuda-runtime                 libcudart.so.13 at /usr/local/cuda/targets/x86_64-linux/lib/libcudart.so.13 (cuda-cudart-13-4 13.4.92-1)
     PASS  tensorrt                     libnvinfer.so.11 and libnvonnxparser.so.11 present (libnvinfer11 11.3.0.99-1+cuda13.4)
     PASS  usb3:2-6                     Orbbec Femto Bolt 3D Camera (066b) negotiated 5000 Mbit/s
@@ -134,25 +123,21 @@ Nothing is built from source. To build from source instead, see
     preflight: OK (0 FAIL, 0 WARN)
     ```
 
-    Every `FAIL` or `WARN` line is followed by a `fix:` line that says what to
-    do. `--json` prints the same results as JSON.
-
-    Three more lines, `floor-gpu`, `floor-cpu` and `floor-ram`, compare the PC
-    with the recommended hardware above. Below it they print `WARN`, never
-    `FAIL`, so the install goes ahead. `floor-gpu` rates only GeForce GPUs (RTX
-    30-series xx60 or newer, with at least 8 GB of memory); other GPUs pass with
-    `not classified`.
+    Every `FAIL` or `WARN` line is followed by a `fix:` line. `--json` prints
+    JSON. The `floor-gpu`, `floor-cpu` and `floor-ram` lines compare the PC with
+    the recommended hardware above; below it they `WARN`, never `FAIL`.
+    `floor-gpu` rates only GeForce GPUs (RTX 30-series xx60 or newer, 8 GB or
+    more); other GPUs pass with `not classified`.
   </Step>
 
   <Step>
     ## Wait for the first start [#wait-for-the-first-start]
 
-    Connect the cameras. The install has already started the server, with the
-    cameras closed; you open them in the next step.
+    Connect the cameras. The server is already running with the cameras closed.
 
-    **The first start builds the segmentation engine for your GPU**, whether the
-    cameras are open or not: about 3 minutes, once. Until it's ready, frames pass
-    through without background removal. Follow it with:
+    **The first start builds the segmentation engine for your GPU**: about 3
+    minutes, once, whether or not the cameras are open. Until it's ready, frames
+    pass through without background removal. Follow it with:
 
     ```bash
     journalctl -u orbbec-streamer -f
@@ -161,8 +146,8 @@ Nothing is built from source. To build from source instead, see
     The engine is cached in `/var/lib/orbbec-streamer/engines` and rebuilt only
     when the GPU, TensorRT, the model or the number of cameras changes.
 
-    One camera needs no calibration: the server writes its identity pose at the
-    first start. Several cameras need a camera-pose calibration first; see
+    One camera needs no calibration (identity pose at the first start). Several
+    cameras need a camera-pose calibration; see
     [More than one camera](#more-than-one-camera).
   </Step>
 
@@ -170,22 +155,18 @@ Nothing is built from source. To build from source instead, see
     ## Open the client [#open-the-client]
 
     In Chrome or Edge **on the server PC**, open [http://127.0.0.1:8080](http://127.0.0.1:8080). The
-    page finds the server and its certificate by itself, so you don't enter an
-    address or trust a certificate. The certificate rotates about every 6 days
-    with no action from you.
+    page finds the server and its certificate by itself (they rotate about every
+    6 days with no action from you).
 
     * The server's card reads **Cameras closed** until you select **Start
-      cameras**. The Operator Console has the same button (see
-      [Operator Console](/docs/operator#cameras-closed)).
-    * The cameras take up to a minute to open and stay open until the service
+      cameras** (also in the [Operator Console](/docs/operator#cameras-closed)).
+      The cameras take up to a minute to open and stay open until the service
       stops. See [Server card](/docs/client/server-card).
-    * To open them at every start instead, set `start_capture_on_launch: true`
-      under `serving:` in `/etc/orbbec-streamer/live.yaml` and restart the
-      service.
+    * To open them at every start, set `start_capture_on_launch: true` under
+      `serving:` in `/etc/orbbec-streamer/live.yaml` and restart the service.
 
-    The page shows the cameras' point cloud once the server is streaming. On a
-    Linux PC with an NVIDIA GPU the client decodes the video with its built-in
-    decoder, on the CPU; how much CPU it needs depends on the PC (see
+    The page shows the point cloud once the server is streaming. On Linux with an
+    NVIDIA GPU the client decodes on the CPU with its built-in decoder (see
     [Check your browser](/docs/client/browser-requirements)).
 
     The Operator Console is at
@@ -234,30 +215,30 @@ Two or more cameras must be hardware-synchronised:
    [Calibration board](#calibration-board)) in the Operator Console; see
    [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
    Until then the server stays in “needs setup” and sends no video. A run
-   needs 5 board views. This is validated only on one lab rig (two Femto
-   Bolts: 5 views, 0.10 px, 7.5 mm between the cameras).
+   needs 5 board views (validated on one lab rig: two Femto Bolts, 5 views,
+   0.10 px, 7.5 mm between the cameras).
 
 See [Configuration](/docs/server/configuration#sync) for every sync key.
-Without sync, the server refuses to start with several cameras:
+Without sync the server refuses several cameras:
 `sync.enabled=false allows only one camera …`.
 
 ## Files and services [#files-and-services]
 
-| Path                                           | What it is                                                                                                                                                                                                                                             |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/etc/orbbec-streamer/live.yaml`               | The server's config. On upgrade, `apt` asks whether to keep your edited version; see [Upgrade](#upgrade). See [Configuration](/docs/server/configuration).                                                                                             |
-| `/etc/orbbec-streamer/tls/`, `tls.conf`        | Certificates and their settings                                                                                                                                                                                                                        |
-| `/var/lib/orbbec-streamer/`                    | Engine cache and calibration, and `crash/`, where the WebTransport gateway writes a crash file if it crashes; `orbbec-streamer-report` collects the newest three. Needs `serving.crash_directory` in `live.yaml`, which an edited `live.yaml` may lack |
-| `/usr/lib/orbbec-streamer/bin/orbbec_streamer` | The server, also `orbbec-streamer` on the `PATH`                                                                                                                                                                                                       |
-| `/usr/bin/orbbec-console`                      | The [terminal console](/docs/operator/terminal-console) (preview)                                                                                                                                                                                      |
-| `/usr/share/orbbec-streamer/client/`           | The browser client and, in `operator/`, the Operator Console                                                                                                                                                                                           |
-| `/usr/share/doc/orbbec-streamer/`              | Licences and notices                                                                                                                                                                                                                                   |
+| Path                                           | What it is                                                                                                                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/etc/orbbec-streamer/live.yaml`               | The server's config; see [Configuration](/docs/server/configuration) and [Upgrade](#upgrade).                                                                                                    |
+| `/etc/orbbec-streamer/tls/`, `tls.conf`        | Certificates and their settings                                                                                                                                                                  |
+| `/var/lib/orbbec-streamer/`                    | Engine cache, calibration, and `crash/` (gateway crash files; `orbbec-streamer-report` collects the newest three; needs `serving.crash_directory` in `live.yaml`, which an edited file may lack) |
+| `/usr/lib/orbbec-streamer/bin/orbbec_streamer` | The server, also `orbbec-streamer` on the `PATH`                                                                                                                                                 |
+| `/usr/bin/orbbec-console`                      | The [terminal console](/docs/operator/terminal-console) (preview)                                                                                                                                |
+| `/usr/share/orbbec-streamer/client/`           | The browser client and, in `operator/`, the Operator Console                                                                                                                                     |
+| `/usr/share/doc/orbbec-streamer/`              | Licences and notices                                                                                                                                                                             |
 
-| Service                  | Does                                                                                   |
-| ------------------------ | -------------------------------------------------------------------------------------- |
-| `orbbec-streamer`        | Capture, GPU processing, encoding and the WebTransport gateway on `127.0.0.1:4443`     |
-| `orbbec-streamer-web`    | Serves the client on `http://127.0.0.1:8080`, on this PC only                          |
-| `orbbec-tls-renew.timer` | Renews the certificates. The server and the page server reload them without a restart. |
+| Service                  | Does                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| `orbbec-streamer`        | Capture, GPU processing, encoding and the WebTransport gateway on `127.0.0.1:4443` |
+| `orbbec-streamer-web`    | Serves the client on `http://127.0.0.1:8080`, on this PC only                      |
+| `orbbec-tls-renew.timer` | Renews the certificates; no restart needed                                         |
 
 Check them with `systemctl status orbbec-streamer orbbec-streamer-web`.
 
@@ -271,63 +252,49 @@ sudo apt install ./orbbec-streamer_<version>_amd64.deb
 
 Replace `<version>` with the new file's version, for example `0.1.7-1`.
 
-* The certificates, the engine cache and your calibration are kept.
-* If you edited `live.yaml` or `tls.conf` and the new package changes that
-  file too, `apt` asks which version to keep.
-* The upgrade restarts the server only if it was running, and never changes
-  whether it starts at boot.
-* If a `live.yaml` you kept sets `serving.start_capture_on_launch: true`
-  (cameras open at every start), the service stays stopped and the upgrade
-  prints `left stopped: /etc/orbbec-streamer/live.yaml sets
+* Certificates, engine cache and calibration are kept.
+* If you edited `live.yaml` or `tls.conf` and the package changes it too,
+  `apt` asks which version to keep.
+* The server restarts only if it was running; boot behaviour is unchanged.
+* If a kept `live.yaml` sets `serving.start_capture_on_launch: true`, the
+  service stays stopped: `left stopped: /etc/orbbec-streamer/live.yaml sets
   start_capture_on_launch: true, so starting would open the cameras`.
 
 For downgrades, see the [Changelog](/docs/changelog).
 
 <Callout type="warn">
-  **`serving.console_origins`.** The package's `live.yaml` lists the Operator
-  Console's addresses under `serving.console_origins`. A server gives the
-  [operator role](/docs/operator#the-operator-role) only to a page on one of
-  them. If an edited `live.yaml` has no such key, the server logs
-  `serving.console_origins is empty: no session can be granted the operator
-    role`, and every console session is a viewer. To get the role, add to the
-  `serving:` section (each entry must also be in `allowed_origins`):
-
-  ```yaml
-  console_origins:
-    - "http://127.0.0.1:8080"
-    - "http://localhost:8080"
-  ```
+  **`serving.console_origins`.** If an edited `live.yaml` lacks this key, no
+  session gets the [operator role](/docs/operator#the-operator-role) and the
+  server logs `serving.console_origins is empty`. Add `"http://127.0.0.1:8080"`
+  and `"http://localhost:8080"` to it under `serving:` (each must also be in
+  `allowed_origins`).
 </Callout>
 
 ### Calibration board [#calibration-board]
 
-The default camera-pose board is a ChArUco board of 4 × 6
-squares of 105 mm, with 79 mm markers, dictionary `DICT_4X4_50`. The
-package's `live.yaml` names no board, so the server uses the default.
+The default camera-pose board is a ChArUco board of 4 × 6 squares of 105 mm,
+with 79 mm markers, dictionary `DICT_4X4_50`. The package's `live.yaml` names
+no board.
 
-* The **Camera pose** screen shows the board the server expects; print that
-  one.
-* To use another board, set `calibration.board` in
-  `/etc/orbbec-streamer/live.yaml` or on the console's **Board** screen; see
-  [Camera pose calibration](/docs/server/camera-calibration#configuration)
-  for the keys.
-* A committed camera-pose calibration stays valid; the board matters only for
-  the next run.
+* The **Camera pose** screen shows the board the server expects; print that.
+* For another board, set `calibration.board` in `live.yaml` or on the
+  console's **Board** screen; see
+  [Camera pose calibration](/docs/server/camera-calibration#configuration).
+* A committed calibration stays valid; the board matters for the next run.
 
 ## Remote viewers on the LAN [#remote-viewers-on-the-lan]
 
-Browsers on other computers in the same LAN can view the cameras. It is off
-by default: the page and the server listen on the server PC only. It works
-from a Windows PC with Chrome, with the browser flag below. The Operator
-Console stays on the server PC; a LAN viewer never gets the
+Other computers in the LAN can view the cameras. It is off by default (the
+page and the server listen on the server PC only) and works from a Windows
+PC with Chrome, with the browser flag below. The Operator Console stays on
+the server PC; a LAN viewer never gets the
 [operator role](/docs/operator#the-operator-role).
 
-The steps are in `/usr/share/orbbec-streamer/lan/LAN-VIEWERS.md` on the
+The full steps are in `/usr/share/orbbec-streamer/lan/LAN-VIEWERS.md` on the
 server PC. In short:
 
-1. Copy the page server's drop-in, so it also serves the page over HTTPS
-   on port 8443. The page server then listens on all network addresses on
-   port 8443, and its IP address allow-list is lifted:
+1. Copy the page server's drop-in. The page server then serves HTTPS on
+   port 8443 on all network addresses, and its IP allow-list is lifted:
 
    ```bash
    sudo mkdir -p /etc/systemd/system/orbbec-streamer-web.service.d
@@ -342,18 +309,16 @@ server PC. In short:
 3. If the firewall is on: `sudo ufw allow 8443/tcp` and
    `sudo ufw allow 4443/udp`.
 
-4. On each viewer computer, trust the installation's certificate
-   authority once. Download it on the server PC from
+4. On each viewer, trust the installation's certificate authority once.
+   Download it on the server PC from
    `http://127.0.0.1:8080/.well-known/orbbec/ca.crt` (or copy
    `/etc/orbbec-streamer/tls/public/orbbec-ca.crt`). Check that
    `openssl x509 -in orbbec-ca.crt -noout -fingerprint -sha256` prints the
-   same fingerprint on both computers, then import it as a trusted root in
-   the viewer's system or browser.
+   same fingerprint on both computers, then import it as a trusted root.
 
 5. On the viewer, open `https://<server-hostname>.local:8443` or
-   `https://<server-LAN-IP>:8443`. The name or address must be one the
-   server's certificate covers;
-   `sudo /usr/lib/orbbec-streamer/tls/orbbec-tls status` lists them.
+   `https://<server-LAN-IP>:8443`. The certificate must cover that name or
+   address; `sudo /usr/lib/orbbec-streamer/tls/orbbec-tls status` lists them.
 
 {/* Remove this callout and its Troubleshooting row in the release where LAN
     viewers get certificate hashes like the server PC (server PR #498). */}
@@ -374,10 +339,8 @@ server PC. In short:
   For Edge, use `msedge.exe` instead of `chrome.exe`.
 </Callout>
 
-The page server doesn't serve the Operator Console to other computers:
-`https://<server-hostname>.local:8443/operator` answers `404`. Use the
-console on the server PC. The page server's certificate is renewed with the
-others and picked up by itself.
+The Operator Console isn't served to other computers
+(`https://<server-hostname>.local:8443/operator` answers `404`).
 
 To turn it off, remove the drop-in, set `lan_viewers: false` and
 `listen_address` back to `127.0.0.1:4443`, and restart both services.
@@ -386,60 +349,54 @@ To turn it off, remove the drop-in, set `lan_viewers: false` and
 
 * `sudo apt remove orbbec-streamer` removes the programs and services and
   keeps your config, certificates and `/var/lib/orbbec-streamer`.
-* `sudo apt purge orbbec-streamer` also removes the configuration and
-  certificates the package created in `/etc/orbbec-streamer`, and
-  `/var/lib/orbbec-streamer`, including the engine cache and calibration,
-  and any `*.dpkg-old` and `*.dpkg-dist` copies left by upgrade questions.
-  Files you added to `/etc/orbbec-streamer` by hand stay, and so does the
-  folder.
-* The certificates include the local certificate authority with its private
-  key. After a purge, a later install makes a new one, so every LAN viewer
-  must trust it again; `remove` keeps it.
+* `sudo apt purge orbbec-streamer` also removes the package's files in
+  `/etc/orbbec-streamer` and all of `/var/lib/orbbec-streamer` (engine cache
+  and calibration), plus leftover `*.dpkg-old` and `*.dpkg-dist` copies. Files
+  you added by hand stay.
+* A purge deletes the local certificate authority and its private key. A
+  later install makes a new one, so every LAN viewer must trust it again.
 
-Both keep the `orbbec-streamer` user and group. The NVIDIA packages stay
-installed; `sudo apt autoremove` offers to remove them.
+Both keep the `orbbec-streamer` user and group and the NVIDIA packages
+(`sudo apt autoremove` offers to remove those).
 
 ## Collect a support report [#collect-a-support-report]
 
-`orbbec-streamer-report` bundles the diagnostics into one
-archive that you read and send yourself. It uploads nothing and changes
-nothing:
+`orbbec-streamer-report` bundles the diagnostics into one archive that you
+read and send yourself. It uploads and changes nothing:
 
 ```bash
 sudo orbbec-streamer-report
 ```
 
 **Expected result:** `orbbec-streamer-report-<UTC timestamp>.tar.gz` in the
-current folder, readable by you. `--since "2 days ago"` widens the log
-window (the default is the last 24 hours), `--out <file>` names the archive,
-and `--print` lists what it would collect without collecting it.
+current folder. `--since "2 days ago"` widens the log window (default 24
+hours), `--out <file>` names the archive, `--print` lists what it would
+collect.
 
-The archive holds the package and system versions, the machine check, the
-services' status and logs, `live.yaml`, `tls.conf`, the public certificate
-data and the newest gateway crash files. It never holds keys, the contents
-of `/etc/orbbec-streamer/tls`, calibration or placement files, or engines.
-
-Host names, IP and MAC addresses, e-mail addresses, your user name and
-configured camera serial numbers are masked, but the masking is pattern
-based: read the files before you send them. `MANIFEST.txt` lists every file
-and what was masked.
+* It holds versions, the machine check, service status and logs, `live.yaml`,
+  `tls.conf`, public certificate data and the newest gateway crash files.
+* It never holds keys, `/etc/orbbec-streamer/tls` contents, calibration or
+  placement files, or engines.
+* Host names, IP and MAC addresses, e-mail addresses, your user name and
+  camera serial numbers are masked by pattern: read the files before you send
+  them. `MANIFEST.txt` lists every file and what was masked.
 
 ## Troubleshooting [#troubleshooting]
 
-| Symptom                                                                                                                                                   | Cause and fix                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `preflight` shows `FAIL  nvidia-driver` or `FAIL  driver-libraries`                                                                                       | No NVIDIA driver 580 or newer. Install it (for example `sudo apt install nvidia-open`), reboot, and run `orbbec-streamer-preflight` again.                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `preflight` shows `FAIL  cuda-runtime` or `FAIL  tensorrt`                                                                                                | NVIDIA's apt repository is missing. Add it (step 2), then run the `sudo apt install` command in the `fix:` line.                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `WARN  orbbec-cameras`                                                                                                                                    | No camera is connected. Connect it to a USB 3 port.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| The log repeats `No configured cameras are active`                                                                                                        | No camera was found when the cameras were opened (at service start only if `start_capture_on_launch: true`). The service retries with a growing delay and stops after 10 starts in 30 minutes. Connect the camera, then run `sudo systemctl reset-failed orbbec-streamer && sudo systemctl start orbbec-streamer`.                                                                                                                                                                                                                                                       |
-| The log shows `error while loading shared libraries: libcuda.so.1`                                                                                        | The NVIDIA driver is missing. Install it and reboot.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| The Femto Bolt doesn't start; the log shows depth engine error 204                                                                                        | The service can't use the GPU's render node. Check that `id orbbec-streamer` lists `render`; if not, run `sudo adduser orbbec-streamer render`, then `sudo systemctl restart orbbec-streamer`. Only if that doesn't help: run `sudo systemctl edit orbbec-streamer`, add the three lines `[Service]`, `DeviceAllow=` and `DevicePolicy=auto`, save and restart. The empty `DeviceAllow=` is needed: while the unit lists devices, `DevicePolicy=auto` alone changes nothing. This turns off the service's device allow-list, so remove it again once the cause is found. |
-| The page at `http://127.0.0.1:8080` loads, but nothing connects                                                                                           | The server isn't running. The install starts it, unless a kept `live.yaml` sets `start_capture_on_launch: true`. Run `sudo systemctl start orbbec-streamer`. Otherwise the first start may still be building the engine; if the page connects but shows **Cameras closed**, select **Start cameras** on the server's card. Check `journalctl -u orbbec-streamer -f`.                                                                                                                                                                                                     |
-| A LAN viewer's page on port 8443 loads, but connecting stays at `Opening handshake failed`                                                                | The browser refuses the video connection's certificate. Start the browser with the flag in [Remote viewers on the LAN](#remote-viewers-on-the-lan).                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Several cameras: the page shows the server needs setup and no point cloud                                                                                 | The camera poses aren't calibrated. See [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses) or [Camera pose calibration](/docs/server/camera-calibration).                                                                                                                                                                                                                                                                                                                                                                                           |
-| Several cameras: the server stops after about 10 s with `no batch for 10005 ms …`, or refuses to start with `sync.enabled=false allows only one camera …` | Sync is off. See [More than one camera](#more-than-one-camera).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| The install printed `certificate setup postponed: the clock is not synchronised yet; the hourly renewal timer retries`                                    | The first certificates need a synchronised clock. Check that `timedatectl` shows `System clock synchronized: yes` (turn on NTP with `sudo timedatectl set-ntp true`), then run `sudo systemctl start orbbec-tls-renew.service`, or wait up to an hour for the timer. Until then no browser can connect.                                                                                                                                                                                                                                                                  |
-| `journalctl -u orbbec-tls-renew` says the clock is not synchronised and is earlier than, or more than 90 days after, the newest certificate               | Renewal waits instead of making certificates with a wrong date. Synchronise the clock, or, once it shows the right time, run `sudo /usr/lib/orbbec-streamer/tls/orbbec-tls --allow-unsynced renew`.                                                                                                                                                                                                                                                                                                                                                                      |
-| `journalctl -u orbbec-tls-renew` names `regenerate-ca --yes`                                                                                              | The local certificate authority is damaged or no longer usable. Run `sudo /usr/lib/orbbec-streamer/tls/orbbec-tls regenerate-ca --yes`. Every LAN viewer must then trust the new authority again (see [Remote viewers on the LAN](#remote-viewers-on-the-lan)). A damaged certificate or key other than the authority is replaced by itself.                                                                                                                                                                                                                             |
-| The page doesn't load                                                                                                                                     | Check `systemctl status orbbec-streamer-web` and `journalctl -u orbbec-streamer-web`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Another computer can't open the page                                                                                                                      | LAN viewers are off by default. See [Remote viewers on the LAN](#remote-viewers-on-the-lan).                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Symptom                                                                                                                                                   | Cause and fix                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `preflight` shows `FAIL  nvidia-driver` or `FAIL  driver-libraries`                                                                                       | No NVIDIA driver 580 or newer. Install it (for example `sudo apt install nvidia-open`), reboot, and run `orbbec-streamer-preflight` again.                                                                                                                                                                                                                                                                                                |
+| `preflight` shows `FAIL  cuda-runtime` or `FAIL  tensorrt`                                                                                                | NVIDIA's apt repository is missing. Add it (step 2), then run the `sudo apt install` command in the `fix:` line.                                                                                                                                                                                                                                                                                                                          |
+| `WARN  orbbec-cameras`                                                                                                                                    | No camera is connected. Connect it to a USB 3 port.                                                                                                                                                                                                                                                                                                                                                                                       |
+| The log repeats `No configured cameras are active`                                                                                                        | No camera was found. The service retries with a growing delay and stops after 10 starts in 30 minutes. Connect the camera, then run `sudo systemctl reset-failed orbbec-streamer && sudo systemctl start orbbec-streamer`.                                                                                                                                                                                                                |
+| The log shows `error while loading shared libraries: libcuda.so.1`                                                                                        | The NVIDIA driver is missing. Install it and reboot.                                                                                                                                                                                                                                                                                                                                                                                      |
+| The Femto Bolt doesn't start; the log shows depth engine error 204                                                                                        | The service can't use the GPU's render node. If `id orbbec-streamer` lacks `render`, run `sudo adduser orbbec-streamer render` and `sudo systemctl restart orbbec-streamer`. If that doesn't help, run `sudo systemctl edit orbbec-streamer`, add `[Service]`, `DeviceAllow=` and `DevicePolicy=auto` (the empty `DeviceAllow=` is needed), save and restart. This turns off the device allow-list, so remove it once the cause is found. |
+| The page at `http://127.0.0.1:8080` loads, but nothing connects                                                                                           | The server isn't running (a kept `live.yaml` with `start_capture_on_launch: true` leaves it stopped after an upgrade). Run `sudo systemctl start orbbec-streamer`. The first start may still be building the engine; check `journalctl -u orbbec-streamer -f`. If it connects but shows **Cameras closed**, select **Start cameras**.                                                                                                     |
+| A LAN viewer's page loads, but connecting stays at `Opening handshake failed`                                                                             | Start the browser with the flag in [Remote viewers on the LAN](#remote-viewers-on-the-lan).                                                                                                                                                                                                                                                                                                                                               |
+| Several cameras: the page shows the server needs setup and no point cloud                                                                                 | The camera poses aren't calibrated. See [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses) or [Camera pose calibration](/docs/server/camera-calibration).                                                                                                                                                                                                                                                            |
+| Several cameras: the server stops after about 10 s with `no batch for 10005 ms …`, or refuses to start with `sync.enabled=false allows only one camera …` | Sync is off. See [More than one camera](#more-than-one-camera).                                                                                                                                                                                                                                                                                                                                                                           |
+| The install printed `certificate setup postponed: the clock is not synchronised yet; …`                                                                   | The first certificates need a synchronised clock. Check `timedatectl` shows `System clock synchronized: yes` (`sudo timedatectl set-ntp true`), then run `sudo systemctl start orbbec-tls-renew.service`. Until then no browser can connect.                                                                                                                                                                                              |
+| `journalctl -u orbbec-tls-renew` says the clock is not synchronised and is earlier than, or more than 90 days after, the newest certificate               | Renewal waits rather than issue certificates with a wrong date. Fix the clock, then run `sudo /usr/lib/orbbec-streamer/tls/orbbec-tls --allow-unsynced renew`.                                                                                                                                                                                                                                                                            |
+| `journalctl -u orbbec-tls-renew` names `regenerate-ca --yes`                                                                                              | The local certificate authority is damaged. Run `sudo /usr/lib/orbbec-streamer/tls/orbbec-tls regenerate-ca --yes`; every LAN viewer must trust the new authority again (see [Remote viewers on the LAN](#remote-viewers-on-the-lan)).                                                                                                                                                                                                    |
+| The page doesn't load                                                                                                                                     | Check `systemctl status orbbec-streamer-web` and `journalctl -u orbbec-streamer-web`.                                                                                                                                                                                                                                                                                                                                                     |
+| Another computer can't open the page                                                                                                                      | LAN viewers are off by default; see [Remote viewers on the LAN](#remote-viewers-on-the-lan).                                                                                                                                                                                                                                                                                                                                              |
