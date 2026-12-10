@@ -147,7 +147,7 @@ the Operator Console's depth range screen uses.
 4. **Solved, awaiting commit.** The calibration stays `running` and its
    `message` reads `solved; awaiting commit`. Protocol 1.1 clients also get
    `awaitingCommit: true` on the status, which is what they use to offer
-   Commit. No `server.calibration.result` is sent yet, and nothing is changed
+   Commit. No `server.calibration.result` is sent at this point, and nothing is changed
    or saved.
 5. **Commit.** The server writes the profile to
    `encoding.depth.quantization_profile_path` (atomically), raises the depth
@@ -157,29 +157,17 @@ the Operator Console's depth range screen uses.
    `server.metadata.revision-changed` and the new stream descriptors that
    carry the new profile.
 
-   The revision is saved in the same step as the profile, in
-   `<quantization_profile_path>.revision` (a small JSON file next to the
-   profile), so it survives a restart: after commits at revisions 2, 3 and 4 a
-   restart reports 4, and the next commit is 5. A revision is not reused for
-   different content, unless the `.revision` file is deleted, damaged or cannot
-   be written (the server then logs a warning); in that case numbering restarts
-   at 2. If the profile file has no matching `.revision` entry
-   (the offline tool or a hand edit replaced it, or an older server wrote
-   it), the server gives it the next revision and records that. A file that
-   cannot be used (the linear fallback) is new content as well, and so is a
-   changed configured range. A profile with no `.revision` file at all starts
-   at 2; with no profile and no `.revision` file the linear default is
-   revision 1 (recorded at start-up), and the first commit is 2 (the calibration record is
-   `missing` at revision 0 until then). Keep the `.revision` file with the
-   profile. The server writes it before it replaces the profile, so a commit
-   that cannot save the revision is rejected and leaves the old profile in place.
+   The revision is saved in the same step as the profile, in `<quantization_profile_path>.revision` (a small JSON file next to the profile), so it survives a restart: after commits at revisions 2, 3 and 4 a restart reports 4, and the next commit is 5.
+
+   * Keep the `.revision` file with the profile. The server writes it before it replaces the profile, so a commit that cannot save the revision is rejected and leaves the old profile in place.
+   * If the `.revision` file is deleted or damaged, numbering restarts at 2 and the server logs a warning.
+   * A profile that has no matching `.revision` entry (a hand edit or the offline tool replaced it) gets the next revision.
+   * With no profile and no `.revision` file the linear default is revision 1, and the first commit is 2.
 
 Cancel, releasing the lock, a disconnect and an expired lease all abandon the
 run: the calibration returns to the state it had before, nothing is written,
 and no result is sent. A run that fails (for example, no depth was seen)
 ends with `accepted: false` and a message; the profile in force is kept.
-
-If the encoder ever refuses a committed profile (it checks what the server checked before saving, so this should not happen), the server keeps running, logs one error and reports the depth-quantization calibration as `stale` with the reason.
 
 The commit takes effect on the live stream. The encoder switches to the new
 table at the next frame set and starts that frame set with a keyframe, so a
@@ -325,12 +313,7 @@ It is replaced at every commit, written atomically, and its size is fixed
 }
 ```
 
-Since the quality work the file also carries `"format":
-"depth-quantization-report-v1"`, `"advisories"` (for example
-`["depth-range-clipped"]` when more than 5 % of the calibration samples fell
-outside the committed range) and `"notes"`. A report from before that change
-still loads, with no advisories. An operator console can ask for it
-through the `calibration-quality` feature (see [Camera calibration](./camera-calibration)).
+The file also carries `"format": "depth-quantization-report-v1"`, `"advisories"` (for example `["depth-range-clipped"]` when more than 5 % of the calibration samples fell outside the committed range) and `"notes"`. An operator console can ask for it through the `calibration-quality` feature (see [Camera calibration](./camera-calibration)).
 
 The depth profile is a histogram of depth values, so it does not depend on
 lens geometry: rectification neither marks it nor needs it recalibrated. The

@@ -62,7 +62,14 @@ A protocol 1.0 session receives none of these.
 | `degraded` | The camera's own drops (capture plus batcher) are more than 1 % of the sets expected over the last 30 windows, or 3 or more fall in the last 10 windows, or the offset jitter is above `toleranceUs` |
 | `ok`       | Otherwise                                                                                                                                                                                            |
 
-A Femto Bolt colour sensor runs about 0.25 % slower than its depth sensor, so at 15 fps each camera drops about one slot every 20 to 30 seconds (see [Running the pipeline](../running)). When a camera skips a slot, the batcher also discards the other cameras' sets for that slot. The verdict counts that slot once, on the camera that skipped it (a gap in its own frame counter); the other cameras' discarded sets show in `framesDropped.batcher` but are not held against them, up to the slots the other cameras actually skipped. A camera whose own timestamps leave the tolerance has discards with no skipped slot behind them, and those count in full. The normal rate is 0 or 1 own drops in ten windows and stays `ok`. A burst of 3 in ten seconds, or a sustained rate above 1 %, is `degraded`. The 1 % rule starts once 30 windows exist, so the first 30 seconds are judged by the burst rule alone. A rig with every camera `standalone` (`sync.enabled: false`) is a valid configuration, not a fault.
+A Femto Bolt colour sensor runs about 0.25 % slower than its depth sensor, so at 15 fps each camera drops about one slot every 20 to 30 seconds (see [Running the pipeline](../running)). How the verdict counts that:
+
+* When a camera skips a slot, the batcher also discards the other cameras' sets for that slot.
+* The verdict counts the slot once, on the camera that skipped it (a gap in its own frame counter).
+* The other cameras' discarded sets show in `framesDropped.batcher` but are not held against them, up to the slots those cameras actually skipped.
+* A camera whose own timestamps leave the tolerance has discards with no skipped slot behind them, and those count in full.
+
+The normal rate is 0 or 1 own drops in ten windows and stays `ok`. A burst of 3 in ten seconds, or a sustained rate above 1 %, is `degraded`. The 1 % rule starts once 30 windows exist, so the first 30 seconds are judged by the burst rule alone. A rig with every camera `standalone` (`sync.enabled: false`) is a valid configuration, not a fault.
 
 ## Camera-pose data [#camera-pose-data]
 
@@ -78,7 +85,7 @@ The `camera-pose` entry of every `calibration` status (snapshot and `server.cali
 
 ## Preview media [#preview-media]
 
-The wire (change 0030) lets an operator see the cameras before a pose is committed by serving media flagged `preview: true`. This server does not offer preview media yet. It keeps holding media until the camera pose is committed (wire-format §10), and its channel descriptors leave `preview` out, which a client reads as `false`. A client that sends `"preview-media"` in `client.hello.features` is not treated differently.
+Channel descriptors carry `preview`. Preview media is served only during a camera-pose run, to operators; see [Serve to browsers](../serving#network-reports-protocol-12). Otherwise media is held until the camera pose is committed (wire-format §10) and `preview` is `false`.
 
 ## Troubleshooting [#troubleshooting]
 

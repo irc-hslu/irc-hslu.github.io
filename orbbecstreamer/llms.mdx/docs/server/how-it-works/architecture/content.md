@@ -36,7 +36,7 @@ camera 1 --> SDK --> capture thread 1 --+
                               encode thread (NVENC)
                                         |
                                         v
-     hand-off --> latency telemetry, debug output recorder, media fan-out (not wired)
+     hand-off --> latency telemetry, debug output recorder, media fan-out (with serving on)
 ```
 
 The batcher and the stream-rate filter have no thread of their own: they run
@@ -65,8 +65,7 @@ pushes the batch into the upload queue.
    per batch in `concatenated_batch` mode, one per camera in `per_camera`
    mode ([Stream layout](../stream-layout)).
 7. **Hand-off.** The bundle is recorded for the latency telemetry and passed
-   to the debug recorder when output recording is on. This is where the
-   media fan-out will take it once serving is wired.
+   to the debug recorder when output recording is on and to the media fan-out when serving is on.
 
 ## Threads and ownership [#threads-and-ownership]
 
@@ -114,19 +113,19 @@ out, the new batch is dropped and counted; the server keeps running. The
 drop counters and warnings are explained in
 [Read the telemetry](../telemetry#rate-tables).
 
-A slow consumer at the end (preview, disk, and later a network client)
-cannot block capture, GPU processing or NVENC. For network clients the
-`MediaFanout` library already enforces this with per-session bounded queues;
+A slow consumer at the end (preview, disk, a network client)
+cannot block capture, GPU processing or NVENC. For network clients
+`MediaFanout` enforces this with per-session bounded queues;
 see [Serve to browsers](../serving#media-fan-out).
 
 ## Side paths [#side-paths]
 
-| Side path                          | Taps                                                                                          | Cost to the hot path                                                                                 |
-| ---------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Live preview (`run.preview`)       | The processed batch, after it is queued for encoding                                          | Shares GPU buffers (no copy) and holds one upload slot. Measured cost: a few microseconds.           |
-| Debug recorder (`debug_recording`) | GPU inputs after upload; encoded bundles after hand-off                                       | Non-blocking push; drops when the disk or decoder falls behind                                       |
-| Calibration tap                    | Capture batches, only while a camera-pose calibration runs (today: `--calibrate-camera-pose`) | Copies frame references (no pixels) and never waits; see [Camera calibration](../camera-calibration) |
-| Setup service                      | Builds the setup state after the cameras start; checks the setup lease once a second          | Not on the frame path                                                                                |
+| Side path                          | Taps                                                                                                            | Cost to the hot path                                                                                 |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Live preview (`run.preview`)       | The processed batch, after it is queued for encoding                                                            | Shares GPU buffers (no copy) and holds one upload slot. Measured cost: a few microseconds.           |
+| Debug recorder (`debug_recording`) | GPU inputs after upload; encoded bundles after hand-off                                                         | Non-blocking push; drops when the disk or decoder falls behind                                       |
+| Calibration tap                    | Capture batches, only while a camera-pose calibration runs (`--calibrate-camera-pose` or a browser-started run) | Copies frame references (no pixels) and never waits; see [Camera calibration](../camera-calibration) |
+| Setup service                      | Builds the setup state after the cameras start; checks the setup lease once a second                            | Not on the frame path                                                                                |
 
 ## Clock domains [#clock-domains]
 
@@ -141,19 +140,17 @@ The frame set's capture timestamp is its depth frame's global timestamp; a
 batch's timestamp is the latest one of its cameras. The server converts
 capture timestamps to the steady clock with one offset, measured once per
 process. A step in the system clock while the server runs (not a gradual
-NTP adjustment) therefore shifts converted timestamps until restart. The
-conversion to wire microseconds exists and is tested, but nothing sends it
-yet.
+NTP adjustment) therefore shifts converted timestamps until restart.
 
 ## What leaves the server [#what-leaves-the-server]
 
-| Output                                                                                    | Status                                                                                                                                                     |
-| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Encoded bundles (colour + depth HEVC access units, camera tiles, depth quantization info) | Produced; handed to the debug recorder only                                                                                                                |
-| `setup.json` in `debug_recording.directory`                                               | Written at every start. A local debug file, not the client protocol                                                                                        |
-| Setup state (cameras, intrinsics, stream descriptors, calibration revision)               | Built in the process for the planned session layer                                                                                                         |
-| WebTransport sessions to browsers                                                         | Not available. Session control, media fan-out and the gateway IPC exist as tested libraries, not wired into `LiveApp`; see [Serve to browsers](../serving) |
-| On-demand keyframes for joining or recovering clients                                     | The encoder supports them; nothing requests them until serving exists                                                                                      |
+| Output                                                                                    | Status                                                                                |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Encoded bundles (colour + depth HEVC access units, camera tiles, depth quantization info) | Handed to the debug recorder and, with serving on, to the media fan-out               |
+| `setup.json` in `debug_recording.directory`                                               | Written at every start. A local debug file, not the client protocol                   |
+| Setup state (cameras, intrinsics, stream descriptors, calibration revision)               | Sent to browser sessions over the control stream; see [Serve to browsers](../serving) |
+| WebTransport sessions to browsers                                                         | Available with `serving.enabled: true` (off by default)                               |
+| On-demand keyframes for joining or recovering clients                                     | Requested by the media fan-out                                                        |
 
 ## Related pages [#related-pages]
 

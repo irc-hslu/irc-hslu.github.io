@@ -99,16 +99,7 @@ file starts empty.
 
 ### Properties that need a restart [#properties-that-need-a-restart]
 
-A property marked `requiresRestart` is stored, not written. The server
-restarts the whole rig (hardware sync, frame-set batching and the
-concatenated encoder are rig-wide) and the value is applied as the cameras
-start again. The ack is sent when the restart has been accepted; the final
-`server.sensor.config` with `replyTo` completes it. Meanwhile every sensor
-write gets `sensor-busy`. If the restart fails, the stored value is taken
-back, the rig starts again as it was, and the server sends
-`server.error{code: sensor-apply-failed, fatal: false}`. No property of the
-Femto Bolt list needs a restart, so this path is covered by unit tests with a
-fake device only.
+A property marked `requiresRestart` is stored, not written. The server restarts the whole rig and applies the value as the cameras start again. Meanwhile every sensor write gets `sensor-busy`. If the restart fails, the stored value is taken back, the rig starts again as it was, and the server sends `server.error{code: sensor-apply-failed, fatal: false}`. No property of the Femto Bolt list needs a restart.
 
 ## Stream profiles [#stream-profiles]
 
@@ -165,7 +156,7 @@ is compatible.
    message. Setting the active profile is an accepted no-op.
 2. The server sends `server.stream.profiles` with `switchState: switching`
    and `pendingProfileId`, to every operator, then the ack. The request is
-   now **accepted**: it completes or reverts whatever happens to the lease or
+   **accepted**: it completes or reverts whatever happens to the lease or
    the session.
 3. The bundles pause (`server.stream.availability{paused: true}`),
    `server.streaming` goes to `starting`, and the capture executor stops the

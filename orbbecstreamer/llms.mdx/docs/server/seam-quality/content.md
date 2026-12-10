@@ -22,9 +22,9 @@ pixels into code 0, which already means "invalid" (wire format §8).
   `fx × baseline × (1 / z_near − 1 / z_far)`: about 8 pixels for a person at
   1.2 m in front of a wall at 3 m, and shrinking as the person moves back.
 * **Mixed pixels.** The depth of a pixel on a silhouette is often a mixture of
-  the two surfaces ("flying pixel"), or missing. The bilateral filter used to
-  average across the jump and to fill missing depth from the neighbours, which
-  made more mixtures.
+  the two surfaces ("flying pixel"), or missing. A plain bilateral filter
+  averages across the jump and fills missing depth from the neighbours, which
+  makes more mixtures.
 * **Mask overreach.** The soft matte can extend a few pixels past the true
   silhouette, onto the wall.
 
@@ -57,7 +57,7 @@ copy so the filter and mapping can be compared with it.
 3. **Bilateral filter.** Flagged pixels are invalid and never contribute to a
    neighbour. A depth range term lowers the weight of neighbours at another
    depth: it is flat within `s = max(bilateral_depth_sigma_mm,
-   bilateral_depth_sigma_ratio × depth)` (sensor noise is smoothed as before)
+   bilateral_depth_sigma_ratio × depth)` (sensor noise is smoothed)
    and Gaussian beyond it. A neighbour above the jump threshold never
    contributes. A pixel without depth stays invalid
    (`bilateral_fill_holes: false`); the filter does not invent depth.
@@ -88,21 +88,19 @@ finite number stops start-up with the key's name.
 | `seam_foreground_erode_px`     | integer | `1`     | 0–2               | Foreground pixels removed where the mask edge is a depth jump.                                                                                    |
 | `bilateral_depth_sigma_mm`     | float   | `10`    | ≥ 0               | Fixed part of the range sigma. Both sigmas 0 turns the range term off.                                                                            |
 | `bilateral_depth_sigma_ratio`  | float   | `0.01`  | ≥ 0               | Relative part of the range sigma.                                                                                                                 |
-| `bilateral_fill_holes`         | bool    | `false` |                   | `true` brings back the old behaviour: a pixel without depth takes its neighbours' mean.                                                           |
+| `bilateral_fill_holes`         | bool    | `false` |                   | `true`: a pixel without depth takes its neighbours' mean.                                                                                         |
 | `mask_foreground_threshold`    | integer | `128`   | 0–255             | Foreground when the mask is at least this. Used by the filter, by the passes above and by the depth calibration.                                  |
 
-`bilateral_mask_threshold` is deprecated. It was parsed but never applied
-before 0.1.6: the filter always used 128, whatever the file said (the earlier
-example configurations said 32). The working setting is the new
-`mask_foreground_threshold`. The old key is still read and range-checked
-(0–255) but ignored, and when it is present the server logs one warning at
-start-up. If both are present, `mask_foreground_threshold` is used. An existing
-configuration therefore keeps the effective 128 with no edit; remove the old
-key when convenient. Set `mask_foreground_threshold` below 128 only if you want
-a wider foreground mask, which also widens the overreach the passes have to
-remove.
+`bilateral_mask_threshold` is deprecated and ignored. Use
+`mask_foreground_threshold`.
 
-To get the filter as it was before these passes, set `seam_filter_enabled:
+* The old key is still range-checked (0–255), and the server logs one warning
+  at start-up if it is present.
+* If both keys are present, `mask_foreground_threshold` wins.
+* Set `mask_foreground_threshold` below 128 only for a wider foreground mask.
+  That also widens the overreach the passes have to remove.
+
+To get a plain bilateral filter without the passes, set `seam_filter_enabled:
 false`, `bilateral_depth_sigma_mm: 0`, `bilateral_depth_sigma_ratio: 0` and
 `bilateral_fill_holes: true`.
 
@@ -138,8 +136,8 @@ It reports, for the first camera of the configuration (`--camera <id>` picks
 another):
 
 * **Flying (mixed) depth pixels per frame**, in the rectified source depth,
-  after the filter as it was before (BEFORE) and after the passes and the new
-  filter (AFTER). A mixed pixel differs from both neighbours of an opposite
+  after a plain bilateral filter (BEFORE) and after the passes and the
+  seam-aware filter (AFTER). A mixed pixel differs from both neighbours of an opposite
   pair by more than the jump threshold; a clean step edge is not counted.
 * **Valid depth pixels per frame** after each filter, and the share of the
   valid depth the occlusion test and the flying-pixel pass removed.

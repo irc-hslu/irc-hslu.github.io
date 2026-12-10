@@ -6,7 +6,7 @@ The server encodes every synchronised frame set on the GPU with NVENC, the
 hardware video encoder on NVIDIA GPUs. Colour and depth are two independent
 HEVC (H.265) video streams that together form one logical **bundle**.
 Encoding is on when `encoding.enabled: true`. The encoded bundles go to the
-debug recorder today, and to browsers once serving exists (see
+debug recorder and, with serving on, to browsers (see
 [Serve to browsers](../serving)).
 
 Terms used on this page:
@@ -79,9 +79,7 @@ defaults at a 15 fps stream rate a colour access unit is about 100 kB per camera
 access unit about 67 kB.
 
 The bitrate is fixed for the whole run. It also sets the HEVC level in the
-codec string (see [Stream layout](../stream-layout#trade-offs)). Adapting the
-bitrate to a client's network is planned with serving and does not exist
-yet.
+codec string (see [Stream layout](../stream-layout#trade-offs)).
 
 ## GOP and keyframes [#gop-and-keyframes]
 
@@ -110,13 +108,7 @@ streams. Without it the client waits up to a whole GOP.
 * A periodic IDR serves pending requests, but does not delay the next forced
   one.
 
-Status: the encoder side (`NvencEncodeStage::request_keyframe`) is
-implemented and tested. Nothing calls it yet. The media fan-out
-(`MediaFanout`) already raises a keyframe request when a session joins or
-after a drop; binding that callback to the encoder is part of the serving
-wiring that is still missing. A message that lets a
-client ask for a keyframe is proposed for the wire contract but not yet
-accepted.
+The media fan-out raises a keyframe request when a session joins or after a drop, and the serving code passes it to `NvencEncodeStage::request_keyframe` for that bundle.
 
 ## Encoder sessions [#encoder-sessions]
 
@@ -159,32 +151,13 @@ encoding faster; it only adds latency after a stall.
 
 ## Measured timing [#measured-timing]
 
-From the 2026-09-26 baseline (two Femto Bolts, RTX 4090,
-`dev-relwithdebinfo`, 15 fps, `concatenated_batch`, 1280 × 576 surfaces):
+Measured on two Femto Bolts and an RTX 4090 (`dev-relwithdebinfo`, 15 fps, `concatenated_batch`, 1280 × 576 surfaces), with input surfaces registered once and colour and depth submitted before either is collected:
 
-| Metric                                                    | p50        | p99        |
-| --------------------------------------------------------- | ---------- | ---------- |
-| Time in the encode queue (`encode_queue`), one 5 s window | 0.2 ms     | 0.6 ms     |
-| Colour access unit out (`encode_color`), one 5 s window   | 1.4 ms     | 2.1 ms     |
-| Colour and depth both out (`encode_bundle`), across runs  | 1.9–2.4 ms | 3.5–4.2 ms |
+| Metric                                                                                             | p50          | p99        |
+| -------------------------------------------------------------------------------------------------- | ------------ | ---------- |
+| Colour and depth access units out, isolated test with noise input (the worst case for the encoder) | 0.72–0.85 ms | 0.9–1.0 ms |
 
-Isolated encodes of 30–35 ms appear in the maximum without raising the p99.
-The `LIVE PIPELINE` `encode` row and the `encode_*` latency lines show these
-numbers on your machine; see [Read the telemetry](../telemetry#latency-report).
-These numbers are from before two encoder changes: input surfaces are now
-registered with NVENC once, and colour and depth are encoded in parallel.
-Isolated tests at the same 1280 × 576 size with noise input, the worst case
-for the encoder:
-
-| Colour + depth access units out                                | p50          | p99        |
-| -------------------------------------------------------------- | ------------ | ---------- |
-| Before (registered every frame, colour then depth)             | 3.5 ms       | 7.1 ms     |
-| Registered once, colour then depth                             | 1.4–1.6 ms   | 1.8–1.9 ms |
-| Registered once, both submitted, then both collected (current) | 0.72–0.85 ms | 0.9–1.0 ms |
-
-Since the parallel change, `encode_color` also covers converting and
-submitting depth, so it is close to `encode_bundle`. A new hardware baseline will replace the
-first table.
+`encode_color` also covers converting and submitting depth, so it is close to `encode_bundle`. Isolated encodes of 30–35 ms can appear in the maximum without raising the p99. The `LIVE PIPELINE` `encode` row and the `encode_*` latency lines show these numbers on your machine; see [Read the telemetry](../telemetry#latency-report).
 
 ## Limits and guarantees [#limits-and-guarantees]
 

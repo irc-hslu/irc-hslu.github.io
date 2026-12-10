@@ -18,9 +18,8 @@ The parser also accepts `concatenated` and `joint` for `concatenated_batch`,
 and `separate` for `per_camera`. The development config
 `server/config/dev/live.yaml` uses `concatenated_batch`.
 
-The layout already shapes the encoder output, the debug recordings, `setup.json`
-and the stream descriptors in the setup state; serving is not available yet.
-What each layout means for a client is defined in `protocol/wire-format.md`
+The layout shapes the encoder output, the debug recordings, `setup.json`
+and the stream descriptors in the setup state. What each layout means for a client is defined in `protocol/wire-format.md`
 §5.
 
 Both layouts carry rectified images when `streams.alignment` is
@@ -101,8 +100,8 @@ GPUs, which allows 12 tiles of 640 pixels. Browser decoders may accept less.
 **Keyframes.** A keyframe, or IDR frame, is a frame a decoder can start
 from without earlier frames. Every stream starts with an IDR frame and
 repeats one every `encoding.gop_length` frames (60 frames is 4 s at a
-15 fps stream rate; `0` disables the period). The encoder can also force a keyframe on request, which serving
-will use when a client joins or after it drops data for a slow client. Forced
+15 fps stream rate; `0` disables the period). The encoder can also force a keyframe on request, which serving uses
+when a client joins or after it drops data for a slow client. Forced
 keyframes for one bundle are at least
 250 ms apart. Within a bundle, colour and depth are always keyframes on the
 same frame set.
@@ -146,8 +145,7 @@ After the cameras start, `debug/live/setup.json` contains
 `debug/live/<camera id>/` in per-camera mode. Each output directory also gets
 a `gpu-output-layout.json` that describes the surface and its tiles, and the
 debug folder gets a `manifest.json` that names every file and the segments
-in it (protocol change 0038, proposed; agreed revision on the branch
-`client/cr-0038-recording-manifest`). See [Debug recording output](./running#debug-recording-output).
+in it (protocol change 0038, proposed). See [Debug recording output](./running#debug-recording-output).
 
 ## Encoded bitstreams [#encoded-bitstreams]
 

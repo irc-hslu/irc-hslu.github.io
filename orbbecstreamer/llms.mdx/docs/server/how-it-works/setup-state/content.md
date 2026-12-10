@@ -10,9 +10,9 @@ follows the updates. You also see the state in the server log. The wire form is 
 contract, `protocol/wire-format.md`.
 
 The state machine (`server/src/control/SetupController`) and the session layer
-that carries it to clients (`server/src/session/SessionHub`) are implemented
-and tested. With `serving.enabled: true`, the Go gateway feeds the session layer
-with every browser's control stream; see [What works today](#what-works-today)
+that carries it to clients (`server/src/session/SessionHub`) carry it
+to clients. With `serving.enabled: true`, the Go gateway feeds the session layer
+with every browser's control stream; see [What is available](#what-is-available)
 and [Serve to browsers](../serving).
 
 ## Phases and readiness [#phases-and-readiness]
@@ -39,14 +39,14 @@ Rules behind the table:
   media is paused for setup. The log shows `CALIBRATING`.
 * **Media flows only when ready.** Streaming is `streaming` only when media is
   requested, the pose is valid and no calibration is running. `--live`
-  requests media at start, so a valid pose shows `STREAMING` in the log. No
-  bytes leave the server until serving exists.
+  requests media at start, so a valid pose shows `STREAMING` in the log. Bytes
+  leave the server only with serving on.
 * **`starting` first.** After every start (the cameras open, the pose becomes
   valid, a stream-profile switch restarts the rig) `streaming` reads
   `starting` until the encoders have produced access units, then `streaming`
   (protocol 1.1, wire-format §10; see
   [Setup progress](./progress-and-sync#the-starting-phase)).
-* An `error` phase is not modelled yet.
+* There is no `error` phase.
 
 ```text
 startup ─► load + check camera-pose.json
@@ -168,9 +168,7 @@ to depth (`streams.alignment: color_to_depth`) and a valid board
 reports `autocalibrate: false`, and refuses every calibration start with
 `calibration-unavailable`.
 
-In both modes a valid pose may be recalibrated by the lease holder. Until
-clients can connect, `true` only changes the phase name in the log; keep it
-`false`. See [Configuration](../configuration#calibration).
+In both modes a valid pose may be recalibrated by the lease holder. See [Configuration](../configuration#calibration).
 
 ## `setup.json` [#setupjson]
 
@@ -192,7 +190,7 @@ over the old file, so a reader never sees a half-written file.
 It does not contain camera poses, revisions or the setup phase. Poses are in
 `calibration.camera_pose_path`; the phase is in the log.
 
-## What works today [#what-works-today]
+## What is available [#what-is-available]
 
 | Part                                                                                | Status                                                                                                                                                                                                                                                                                                                            |
 | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -202,7 +200,7 @@ It does not contain camera poses, revisions or the setup phase. Poses are in
 | `setup.json`                                                                        | Available                                                                                                                                                                                                                                                                                                                         |
 | Snapshot and updates per client, lease commands, calibration and placement commands | Available over the control stream when `serving.enabled: true`. Camera-pose calibration only. Media follows the setup state: held while not ready, not streaming or paused for setup; a commit that changes the descriptors rotates the media streams at the next keyframe (wire-format §18, see [Serve to browsers](../serving)) |
 | `autocalibrate: true` in practice                                                   | Available with serving enabled: a client holding the lease may start a calibration                                                                                                                                                                                                                                                |
-| Placement persistence                                                               | Implemented: a committed placement is saved before clients see it and restored at start                                                                                                                                                                                                                                           |
+| Placement persistence                                                               | A committed placement is saved before clients see it and restored at start                                                                                                                                                                                                                                                        |
 
 Without `streams.alignment: color_to_depth` the server logs
 `setup state not built: client-facing setup requires streams.alignment=color_to_depth`

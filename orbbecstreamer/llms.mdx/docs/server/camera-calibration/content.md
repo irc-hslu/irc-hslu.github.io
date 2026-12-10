@@ -21,12 +21,12 @@ You need:
 * `streams.alignment: color_to_depth` in the live config (the dev default),
 * a printer for the board, and a flat, rigid backing to mount it on.
 
-What is available today:
+What is available:
 
 | Feature                                                                  | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Print the board (`--print-charuco-board`)                                | Available                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Calibrate from the server console (`--calibrate-camera-pose`)            | Available. Tested with synthetic cameras; not yet validated with a printed board on hardware.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Calibrate from the server console (`--calibrate-camera-pose`)            | Available. Tested with synthetic cameras; hardware validation with a printed board is pending.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Load and check the saved calibration at startup                          | Available                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | One camera needs no calibration                                          | Available. With exactly one active camera and a missing or stale pose, the server writes the identity pose (revision stored + 1, or 1) at startup.                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Save the result safely, with a revision number                           | Available                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -119,27 +119,23 @@ identify every corner, even when the board is only partly in view.
 
    The run needs 5 accepted views and gives up after 120 seconds.
 
-   With `calibration.native_colour: true` (the default) the board is detected
-   in the camera's own 1280x720 colour image, with the colour lens model, and
-   the pose is moved to the depth camera with the extrinsic stored in the
-   camera. This is the change that makes the run solve: in the simulated
-   sessions below, detecting in the colour image resampled into the depth
-   image never gave two consistent cameras, while the native image did with
-   the old view rule. The new view rules (pose bins, still capture) add
-   diversity and the stall reasons, and they are used only with native colour;
-   on the aligned image (no colour calibration, an unsupported lens) the
-   server keeps the previous rule. Depth still helps: where a face-on board could be read two
-   ways, the depth at the centre of each square decides.
+   With `calibration.native_colour: true` (the default):
 
-   When no view has been kept for 4 seconds, the server log says why
-   (`no view kept for ... ms (poses-not-new): ...`): no camera sees the
-   board, only some cameras see it, a camera has not seen it together with
-   the others, views are rejected as blurred, too small, partly outside the
-   colour image or with holes in the depth, the poses are already covered
-   (with the empty pose bins), the board never stays still, or the solve
-   disagrees between cameras. Browser consoles do not receive these reasons
-   until the wire change that carries them is accepted; they see the nearest
-   existing reason instead.
+   * The board is detected in the camera's own 1280x720 colour image, with the colour lens model. The pose is moved to the depth camera with the extrinsic stored in the camera.
+   * Detecting in the colour image resampled into the depth image never gave two consistent cameras in the simulated sessions below, while the native image did.
+   * The view rules (pose bins, still capture) add diversity and the stall reasons. They apply only with native colour. On the aligned image (no colour calibration, an unsupported lens) the server keeps a simpler rule.
+   * Depth still helps: where a face-on board could be read two ways, the depth at the centre of each square decides.
+
+   When no view has been kept for 4 seconds, the server log says why (`no view kept for ... ms (poses-not-new): ...`). The reasons are:
+
+   * no camera sees the board, or only some cameras do;
+   * a camera has not seen it together with the others;
+   * views are rejected as blurred, too small, partly outside the colour image or with holes in the depth;
+   * the poses are already covered (with the empty pose bins);
+   * the board never stays still;
+   * the solve disagrees between cameras.
+
+   Browser consoles see the nearest existing reason instead.
 
    A browser console follows the same run through
    `server.calibration.progress`: the detected corners in each camera's tile,
@@ -176,7 +172,7 @@ cmake --build build/dev-debug --target simulated_calibration
 The test passes when the rotation is within 0.3°, the translation within
 5 mm and the board fit within 0.5 px RMS of the truth. The simulated cameras
 have a factory depth-to-colour error of about 1 mm and 0.1° that the server
-does not know (the SDK reports the unperturbed values). In the last run the
+does not know (the SDK reports the unperturbed values). The
 second camera came out 0.19° to 0.22° and 2.1 to 2.7 mm from the truth over
 three different sessions, with 0.07 to 0.12 px per view (all simulated).
 
@@ -222,7 +218,7 @@ views at once, and that result is what is saved.
 * **Gates.** A solve is accepted when the RMS error is at most
   `calibration.joint.max_rms_px`, every pair of cameras with at least 5 shared
   views has a translation consistency of at most
-  `calibration.joint.max_pair_translation_rms_m` (the same limit as before),
+  `calibration.joint.max_pair_translation_rms_m`,
   no camera's depth residual is above `calibration.joint.max_depth_residual_mm`,
   and the joint cost is not worse than the start. A failed gate fails that
   attempt only; the log names it, for example
@@ -278,10 +274,8 @@ solve.
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `camera-pose.report.json`        | Per-view, per-camera and per-pair RMS, the depth residual and correction, which cameras had a refined colour K (factory and refined values, the bias statistic), the settings used, the advisories and which cameras are behind each. |
 | `depth-quantization.report.json` | The depth histogram (64 bins), the range, the percentiles, the expected errors and 33 points of the reconstruction curve.                                                                                                             |
-| `floor.report.json`              | Not written yet (comes with the floor calibration).                                                                                                                                                                                   |
 
-`camera-pose.json` itself is unchanged: schema 1, no intrinsics, readable by
-older servers. An older server ignores the report file.
+`camera-pose.json` itself is schema 1 and carries no intrinsics.
 
 ### Advisories [#advisories]
 
@@ -293,7 +287,7 @@ middle of a run.
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `solved-before-rectification`       | The pose was measured before images were rectified. Calibrate again.                                                                                                                                                                                                                                                                                                                                                                                          |
 | `solved-unrectified`                | At least one camera's lens could not be rectified.                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `quality-unknown`                   | The committed calibration has no report (committed before the reports, or the report is missing).                                                                                                                                                                                                                                                                                                                                                             |
+| `quality-unknown`                   | The committed calibration has no report (the report is missing).                                                                                                                                                                                                                                                                                                                                                                                              |
 | `solved-before-warm-up`             | A camera had streamed for less than `calibration.joint.warm_up_minutes` (40) when the pose was solved (time-of-flight drift settles within 40 to 50 minutes). Let the cameras warm up and calibrate again.                                                                                                                                                                                                                                                    |
 | `reprojection-above-target`         | RMS above `target_rms_px`.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `pair-consistency-above-target`     | A pair above `target_pair_translation_m`.                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -326,8 +320,8 @@ the offset of the depth bias was recovered within 1 mm. Every number is
 **simulated**. The goal of the calibration programme is 0.1° and 2 mm, which
 this does **not** meet yet; it has to be validated on the rig. The test pins
 what is achieved (at most 0.2° and 4.5 mm), so a regression fails. The session
-is the scripted hand-held one, with the board carried further across the image
-than in the first W5 sessions so that the colour K can be checked. With a 1.5°
+is the scripted hand-held one, with the board carried across the image so
+that the colour K can be checked. With a 1.5°
 colour-to-depth extrinsic error the pose is off by about that error (1.3° and
 18 mm) and nothing in the solve can remove it; the advisories say so.
 
@@ -405,12 +399,10 @@ translation has the opposite sign of the one in the log and on the wire:
 
 Next to it the server writes `camera-pose.json.image-model`, a small file
 that records whether the pose was measured on rectified images (see
-[Rectification](./rectification)). It is a separate file on purpose: older
-servers read `camera-pose.json` strictly, so it keeps exactly the keys above.
-A pose without a matching sidecar (written before rectification, or by an
-older server) still loads and keeps its poses, and the server logs one warning,
-`calibrated before rectification - recalibration recommended`. Calibrate again
-after upgrading.
+[Rectification](./rectification)). It is a separate file on purpose: `camera-pose.json` keeps exactly the keys above.
+A pose without a matching sidecar still loads and keeps its poses, and the
+server logs one warning, `calibrated before rectification - recalibration
+recommended`. Calibrate again.
 
 The server writes a temporary file, flushes it to disk and renames it over
 the old one, so a crash leaves either the old or the new calibration. It
@@ -535,8 +527,8 @@ needs the operator role. The server refuses a board that breaks a rule above
 (`board-invalid`), one it cannot detect, such as a dictionary it does not
 know (`board-unsupported`), and a board it could not save
 (`board-persist-failed`). In every refusal nothing changes. Clients that do
-not take part in the `board-set` feature of the protocol keep seeing the board
-as before, without the name, revision and artwork fields.
+not take part in the `board-set` feature of the protocol see the board
+without the name, revision and artwork fields.
 
 ## Startup states [#startup-states]
 
@@ -587,8 +579,7 @@ has the full mapping.
   a calibration. An operator runs `--calibrate-camera-pose` on the server.
 * `true`: a client that holds the setup lock may start the calibration
   itself, and the server holds back normal media until the result is
-  committed. No client can connect yet, so today the only visible difference
-  is `WAITING_FOR_CALIBRATION` instead of `NEEDS_SETUP` in the log.
+  committed. The log shows `WAITING_FOR_CALIBRATION` instead of `NEEDS_SETUP`.
 
 In both modes a valid pose may be recalibrated. Only one client (or the
 console) can hold the setup lock at a time, and other clients keep their

@@ -143,7 +143,9 @@ debug/live/
 
 ### The recording manifest [#the-recording-manifest]
 
-`manifest.json` lets a reader play the raw `.hevc` files without the server. It follows protocol change 0038 in the revision agreed on the branch `client/cr-0038-recording-manifest` (status: proposed; the text on `main` is an older draft, so the format can still change). It is written with the raw `.hevc` output only, not with `locally_decode_gpu_outputs`, and only when the client-facing setup exists (`streams.alignment: color_to_depth`). It holds, as of the recording start:
+`manifest.json` lets a reader play the raw `.hevc` files without the server. It follows protocol change 0038 (status: proposed, so the format can still change).
+
+The manifest is written with the raw `.hevc` output only, not with `locally_decode_gpu_outputs`, and only when the client-facing setup exists (`streams.alignment: color_to_depth`). It holds, as of the recording start:
 
 * server identity (`serverId`, `serverName`), `streamLayout` (`per-camera` or `concatenated`) and `frameRate` (the stream rate);
 * `startCaptureTimeUs`, the capture time of frame set 0 (the first frame set the recorder was offered) in server monotonic microseconds;
@@ -151,15 +153,30 @@ debug/live/
 * `bundles`: for each bundle the camera ids, tiles, the relative paths of its colour and depth files, and its `segments`;
 * `recording`: `state` and `droppedFrameSets`.
 
-**Frame set index.** The recorder numbers the frame sets it is offered 0, 1, 2, and so on, before its queue, one per batch. A frame set the queue drops still uses its number; frame sets that were never streamed (capture-rate decimation) do not. The number is the same in every bundle, so it is how a reader lines the bundles up. It is not derived from timestamps.
+**Frame set index.**
 
-**Segments.** Each bundle writes its colour and depth files independently. A file starts at the bundle's first frame set whose colour and depth are both IDR, and a `segment` records `firstFrameSetIndex` and, once closed, `accessUnits`. After a gap in a bundle (a dropped frame set, or a frame set without that bundle) the bundle discards frame sets until its own next IDR and starts a new segment. It does not wait for the other bundles, and the server never forces a keyframe for the recording. The frame sets a bundle discarded are the holes between its segments.
+* The recorder numbers the frame sets it is offered 0, 1, 2, and so on, one per batch, before its queue.
+* A frame set the queue drops keeps its number. Frame sets never streamed (capture-rate decimation) have none.
+* The number is the same in every bundle, so a reader lines the bundles up by it. It is not derived from timestamps.
 
-**Lifecycle.** The server writes the manifest when the recording starts, `in-progress`, with every bundle listed and empty `segments`, so a crash still leaves a manifest. It rewrites it each time a bundle starts a segment (the previous segment gets its `accessUnits`, the new one is open), before the new segment's first access unit is appended, so access units after a gap are never counted in the previous segment. At a clean shutdown it writes `complete`, with every segment closed, after flushing the `.hevc` files to disk. Each write goes to a temporary file in the same folder, is flushed and renamed over `manifest.json`, and the folder is flushed too, so a reader never sees half a manifest. A bundle that never reached an IDR has nothing to play: at a clean shutdown the server leaves it out of the final manifest, deletes its empty files and logs it. If no bundle reached an IDR, or the recorder failed, the manifest stays `in-progress`.
+**Segments.**
 
-Because a recording can only start at an IDR, `debug_recording.record_gpu_outputs` is refused with `encoding.gop_length: 0`. A bundle waits up to one `gop_length` for its next IDR; after two GOPs without one the log warns (at most once per two GOPs and bundle).
+* Each bundle writes its colour and depth files independently.
+* A file starts at the bundle's first frame set whose colour and depth are both IDR. A `segment` records `firstFrameSetIndex` and, once closed, `accessUnits`.
+* After a gap in a bundle (a dropped frame set, or a frame set without that bundle) the bundle discards frame sets until its own next IDR and starts a new segment. It does not wait for the other bundles, and the server never forces a keyframe for the recording.
+* The frame sets a bundle discarded are the holes between its segments.
 
-A recording that starts before the setup state exists waits for it; those frame sets are not recorded. If the setup state never appears, no `manifest.json` is written and the log says so. A `manifest.json` left by an earlier run is removed when the server starts recording. A camera `id` is also refused when `<id>/gpu-output-color.hevc` is longer than 255 bytes; the other cameras still record.
+**Lifecycle.**
+
+* At recording start the server writes the manifest as `in-progress`, with every bundle listed and empty `segments`, so a crash still leaves a manifest.
+* Each time a bundle starts a segment, the server rewrites it before the new segment's first access unit is appended: the previous segment gets its `accessUnits`, the new one is open.
+* At a clean shutdown it flushes the `.hevc` files and writes `complete`, with every segment closed.
+* Each write goes to a temporary file in the same folder, is flushed and renamed over `manifest.json`, so a reader never sees half a manifest.
+* A bundle that never reached an IDR has nothing to play. At a clean shutdown it is left out of the final manifest, its empty files are deleted and the log says so. If no bundle reached an IDR, or the recorder failed, the manifest stays `in-progress`.
+
+A recording can only start at an IDR, so `debug_recording.record_gpu_outputs` is refused with `encoding.gop_length: 0`. A bundle waits up to one `gop_length` for its next IDR. After two GOPs without one the log warns.
+
+A recording that starts before the setup state exists waits for it, and those frame sets are not recorded. If the setup state never appears, no `manifest.json` is written and the log says so.
 
 ## Stop the server [#stop-the-server]
 
@@ -173,7 +190,12 @@ A recording that starts before the setup state exists waits for it; those frame 
 
 Expected last line: `[info] live stop requested; pipeline stopped cleanly`.
 
-If a worker thread or a camera fails, the cameras stop the same way. Without a setup plane (`streams.alignment` other than `color_to_depth`) the server then logs `orbbec-streamer failed: <reason>` and exits with code 1. With one, it stays up with `capture` set to `failed` and the reason in the log and in `capture.message` (see [Cameras closed and capture start](./serving#cameras-closed-and-capture-start)); it does not retry by itself. A server started with `serving.start_capture_on_launch: false` keeps the cameras closed until a client asks for them, so no camera lines appear in the log before that. `Ctrl+C` while it still waits for cameras ends it at once with `live stop requested while waiting for cameras; nothing started`.
+If a worker thread or a camera fails, the cameras stop the same way, then:
+
+* Without a setup plane (`streams.alignment` other than `color_to_depth`), the server logs `orbbec-streamer failed: <reason>` and exits with code 1.
+* With one, it stays up with `capture` set to `failed`, the reason in the log and in `capture.message` (see [Cameras closed and capture start](./serving#cameras-closed-and-capture-start)). It does not retry by itself.
+
+A server started with `serving.start_capture_on_launch: false` keeps the cameras closed until a client asks for them, so no camera lines appear in the log before that. `Ctrl+C` while it still waits for cameras ends it at once with `live stop requested while waiting for cameras; nothing started`.
 
 ## Troubleshooting [#troubleshooting]
 
@@ -207,20 +229,19 @@ The Orbbec SDK logs to `Log/OrbbecSDK.log.txt` in the working directory; look th
 
 ## Command-line reference [#command-line-reference]
 
-| Flag                                     | Argument    | What it does                                                                                                                                                                                |
-| ---------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--live`                                 | config file | Runs the live pipeline until stopped.                                                                                                                                                       |
-| `--calibrate-camera-pose`                | none        | With `--live`: runs a camera-pose calibration from the local console and saves it.                                                                                                          |
-| `--print-charuco-board`                  | PNG path    | Writes the calibration board as a 300 dpi PNG and exits. Uses the board from `--live <config>` if given. Not combinable with `--calibrate-camera-pose`.                                     |
-| `--cuda-test`                            | none        | Prints the CUDA devices and launches a trivial kernel without checking the launch, so it prints `CUDA smoke test OK` even for a wrong GPU architecture; use `ctest -L unit` to detect that. |
-| `--nvenc-test`                           | none        | Checks the NVENC HEVC features the server needs.                                                                                                                                            |
-| `--compression-test`, `--websocket-test` | none        | Placeholders that print `... smoke test OK` and test nothing.                                                                                                                               |
-| `--orbbec-test`                          | none        | Lists the connected Orbbec devices.                                                                                                                                                         |
-| `--orbbec-capture-test`                  | none        | Captures from all connected cameras through GPU upload and prints frame rates.                                                                                                              |
-| `--orbbec-live-sync-test`                | none        | Checks synchronised capture with a live config.                                                                                                                                             |
-| `--config`                               | config file | Config for `--orbbec-live-sync-test` only. Default `config/dev/live.yaml`.                                                                                                                  |
-| `--warmup-s`, `--duration-s`             | seconds     | Warm-up (`5`) and measurement time (`10`) for `--orbbec-live-sync-test`.                                                                                                                    |
-| `--minimum-rate-ratio`                   | ratio       | Pass threshold: measured batch rate / configured depth fps. Default `0.9`.                                                                                                                  |
-| `-h`, `--help`                           | none        | Prints the flags.                                                                                                                                                                           |
+| Flag                         | Argument    | What it does                                                                                                                                                                                |
+| ---------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--live`                     | config file | Runs the live pipeline until stopped.                                                                                                                                                       |
+| `--calibrate-camera-pose`    | none        | With `--live`: runs a camera-pose calibration from the local console and saves it.                                                                                                          |
+| `--print-charuco-board`      | PNG path    | Writes the calibration board as a 300 dpi PNG and exits. Uses the board from `--live <config>` if given. Not combinable with `--calibrate-camera-pose`.                                     |
+| `--cuda-test`                | none        | Prints the CUDA devices and launches a trivial kernel without checking the launch, so it prints `CUDA smoke test OK` even for a wrong GPU architecture; use `ctest -L unit` to detect that. |
+| `--nvenc-test`               | none        | Checks the NVENC HEVC features the server needs.                                                                                                                                            |
+| `--orbbec-test`              | none        | Lists the connected Orbbec devices.                                                                                                                                                         |
+| `--orbbec-capture-test`      | none        | Captures from all connected cameras through GPU upload and prints frame rates.                                                                                                              |
+| `--orbbec-live-sync-test`    | none        | Checks synchronised capture with a live config.                                                                                                                                             |
+| `--config`                   | config file | Config for `--orbbec-live-sync-test` only. Default `config/dev/live.yaml`.                                                                                                                  |
+| `--warmup-s`, `--duration-s` | seconds     | Warm-up (`5`) and measurement time (`10`) for `--orbbec-live-sync-test`.                                                                                                                    |
+| `--minimum-rate-ratio`       | ratio       | Pass threshold: measured batch rate / configured depth fps. Default `0.9`.                                                                                                                  |
+| `-h`, `--help`               | none        | Prints the flags.                                                                                                                                                                           |
 
 Exit codes: `0` success, `1` run-time error (`orbbec-streamer failed: <reason>`), `2` invalid flag combination, or a CLI11 parse error code (for example `109` for an unknown flag).

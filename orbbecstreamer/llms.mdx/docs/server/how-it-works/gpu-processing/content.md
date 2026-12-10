@@ -33,9 +33,6 @@ pinned host memory and the same on the GPU. When every slot is in use, the
 new batch is dropped and counted; see
 [Read the telemetry](../telemetry#rate-tables).
 
-Measured (baseline of 2026-09-26, two cameras): upload queue + submit
-0.6–0.8 ms p50, 1.7–2.0 ms p99.
-
 ## The processing stage [#the-processing-stage]
 
 The processing thread waits for the batch's upload events, runs the mask
@@ -85,10 +82,7 @@ downsample ratio are in its file name, for example
 * the depth size (colour is aligned to it),
 * `mask.rvm_downsample_ratio`.
 
-A mismatch stops the server, after the cameras are opened (with a cached
-engine, before the pipeline starts; after a first-run build, at the first
-batch after the build fails to load). If a configured camera is missing, the active count drops and
-the batch-2 engine no longer fits.
+A mismatch stops the server after the cameras are opened. If a configured camera is missing, the active count drops and the batch-2 engine no longer fits.
 
 RVM's recurrent state carries over from one batch to the next. It is not
 reset when batches are dropped, so the matte can take a few frames to
@@ -114,8 +108,7 @@ colour-guided bilateral filter on each camera's depth
   sharp and no value between two surfaces is made. A neighbour across a depth
   jump never contributes.
 * A foreground pixel with no depth stays 0 (`bilateral_fill_holes: false`).
-  With `true` it takes a value from its neighbours when any has one, as the
-  filter did before the seam passes.
+  With `true` it takes a value from its neighbours when any has one,.
 
 | Key                               | Default | Effect                                                                                           |
 | --------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
@@ -163,8 +156,7 @@ when the cameras capture at 30.
   engine.
 * **Output buffers are pooled.** Masks and filtered depths come from a pool
   sized for everything in flight, so a running pipeline makes no GPU
-  allocations or frees (a `cudaFree` waits for all GPU work: 50 ms during a
-  50 ms kernel, against 0 µs for returning a buffer to the pool). The pool
+  allocations or frees. The pool
   grows during the first batches and then stays constant.
 * **One GPU.** Upload, processing and RVM use the default CUDA device;
   `encoding.gpu_ordinal` selects the device only for NVENC. Keep it at `0`

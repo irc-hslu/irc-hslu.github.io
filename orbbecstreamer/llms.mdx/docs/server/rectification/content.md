@@ -3,7 +3,7 @@
 
 
 The wire contract (`protocol/wire-format.md` §7) says images are rectified on
-the server, with no distortion coefficients on the wire. The server now does
+the server, with no distortion coefficients on the wire. The server does
 this. With `streams.alignment: color_to_depth`, both encoded streams, depth and
 colour, carry rectified images, so a client can unproject with the plain
 pinhole intrinsics (`fx`, `fy`, `cx`, `cy`) it receives.
@@ -46,7 +46,7 @@ host synchronisation.
 ## When frames are not rectified [#when-frames-are-not-rectified]
 
 Rectification never stops the server. When it cannot apply, the frames stream
-as the camera made them, which is what earlier versions did, and the server
+as the camera made them, and the server
 logs a warning once:
 
 | Case                                                                                                        | What happens                                                                                                                        |
@@ -79,17 +79,16 @@ colour frame with the camera's map before detection, so the pose matches the
 images the server streams. The corner overlay that the setup console draws is
 in the same rectified pixels.
 
-## Recalibrate after upgrading [#recalibrate-after-upgrading]
+## Poses measured without rectification [#poses-measured-without-rectification]
 
-Camera pose files written by earlier versions were measured on images with lens
-distortion in them. They still load and the server keeps using the saved poses,
-but it logs one warning:
+A pose file measured on images with lens distortion still loads and the server
+keeps using the saved poses, but it logs one warning:
 
 ```text
 calibrated before rectification - recalibration recommended
 ```
 
-Run [camera pose calibration](./camera-calibration) again. Each pose write now
+Run [camera pose calibration](./camera-calibration) again. Each pose write
 also writes `camera-pose.json.image-model` next to the file, a small sidecar
 that records whether every camera was rectified (`rectified-v1`) or at least
 one was not (`unrectified`, which logs its own warning). The marker is only on

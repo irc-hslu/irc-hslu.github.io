@@ -77,9 +77,9 @@ visible to the server.
 * After all cameras stream, the server runs the SDK's **device clock
   sync** once for all cameras (`interval_ms=0` in the log). It does not
   repeat it: the global timestamp already follows each clock's drift, and a
-  repeated sync steps the device clocks, which pushed the time difference
-  between two cameras up to 15 ms for a few seconds after each sync.
-  Synced once, two hardware-synced Femto Bolts stayed within 0.11 ms of
+  repeated sync steps the device clocks and briefly widens the time
+  difference between cameras (up to 15 ms).
+* With one sync, two hardware-synced Femto Bolts stayed within 0.11 ms of
   each other over a 10-minute run, once the first minutes had settled.
 * Frame sets whose timestamp is 0 (global timestamps not ready yet) are
   dropped.
@@ -120,51 +120,24 @@ The batcher turns per-camera frame sets into batches:
 
 ### Offset tracking [#offset-tracking]
 
-With hardware sync, the cameras expose within about 0.2 ms of each other,
-but their timestamps can disagree by more. The SDK maps each camera's clock
-to host time with its own straight-line fit and refits it every few seconds.
-Between refits one camera's timestamps can drift away from the others':
-measured on two Femto Bolts, by up to 0.3 ms per frame in the first seconds
-of a run and about 0.26 ms per second later, reset at each refit. Once that
-error passes the tolerance, every frame set of every camera fails to match
-until the next refit. One such 4-second gap cost 246 frame sets at 30 fps.
+With hardware sync, the cameras expose within about 0.2 ms of each other, but their timestamps can disagree by more. The SDK maps each camera's clock to host time with its own straight-line fit and refits it every few seconds. Between refits one camera's timestamps drift away from the others' (measured on two Femto Bolts: up to 0.3 ms per frame in the first seconds, about 0.26 ms per second later, reset at each refit). Once the error passes the tolerance, no frame set matches until the next refit. One such 4-second gap cost 246 frame sets at 30 fps.
 
-So when every camera is a hardware-sync primary or secondary, the batcher
-tracks each camera's offset to the first camera. It learns the offset from
-the batches it forms (an average over about 8 batches) and compares
-timestamps after subtracting it. A slow drift is followed and costs no
-batches. The learned offset is limited to half the frame interval minus the
-tolerance (11.7 ms at 30 fps, 28.3 ms at 15 fps with 5000 µs), so the batcher
-never pairs a frame set with the camera's previous or next frame. A camera
-that misses a slot is still a whole frame interval off, and that frame set
-is dropped as before. Batches keep the cameras' own timestamps and spread.
-Free-running cameras (`sync.enabled: false`) are not tracked.
+So when every camera is a hardware-sync primary or secondary, the batcher tracks each camera's offset to the first camera:
 
-If 8 frame sets in a row find no partner (the error outran the limit, or the
-SDK refitted its mapping to a new offset), the batcher re-acquires the
-offset, but only for the cameras whose offset no longer fits. It estimates
-the error from the waiting frame sets. With each camera's frame counter it
-gets the error exactly: under hardware sync the counters advance once per
-trigger, with a constant difference between cameras (measured on two Femto
-Bolts). Without the counters, it follows a gradual drift and takes a sudden
-jump only when the new error is within the limit. An error beyond the limit
-plus the tolerance is as close to the neighbouring frame as to the right
-one, so the batcher does not guess. It forms no batch and the server stops
-after 5 s with `no batch for N ms` (10 s before the first batch).
+* It learns the offset from the batches it forms (an average over about 8 batches) and compares timestamps after subtracting it. A slow drift is followed and costs no batches.
+* The learned offset is limited to half the frame interval minus the tolerance (11.7 ms at 30 fps, 28.3 ms at 15 fps with 5000 µs), so a frame set is never paired with the camera's previous or next frame. A camera that misses a slot is still a whole frame interval off, and that frame set is dropped.
+* Batches keep the cameras' own timestamps and spread.
+* Free-running cameras (`sync.enabled: false`) are not tracked.
 
-The counters' difference is learned once it held for 30 batches in a row,
-because it changes while the cameras settle at start-up. If it changes
-later while the timestamps still pair the frames (a secondary lost a
-trigger, a counter wrapped), the new difference is learned. If the
-timestamps cannot vouch for the pairing either, the batch is never sent on
-and the server stops at once.
+If 8 frame sets in a row find no partner, the batcher re-acquires the offset, only for the cameras whose offset no longer fits:
 
-If every camera's clock steps back together, the server keeps the capture
-timestamps it sends going forward: it adds the step to every later
-timestamp (`timeline re-anchors` in [the telemetry](../telemetry)).
+* With each camera's frame counter it gets the error exactly: under hardware sync the counters advance once per trigger, with a constant difference between cameras. The difference is learned once it held for 30 batches in a row.
+* Without the counters, it follows a gradual drift and takes a sudden jump only when the new error is within the limit.
+* If it cannot vouch for the pairing, it forms no batch, and the server stops after 5 s with `no batch for N ms` (10 s before the first batch).
 
-The session summary shows the largest spread and tracked offset:
-`frame batcher: ... max skew 5.18 ms, max tracked camera offset 2.24 ms`.
+If every camera's clock steps back together, the server keeps the capture timestamps it sends going forward by adding the step to every later timestamp (`timeline re-anchors` in [the telemetry](../telemetry)).
+
+The session summary shows the largest spread and tracked offset: `frame batcher: ... max skew 5.18 ms, max tracked camera offset 2.24 ms`.
 
 So a batch always has one frame set from **every** active camera, in config
 order. There are no partial batches: if one camera delivers nothing, no
@@ -207,36 +180,12 @@ camera does not offer when the camera starts.
 * `rgb8` and `bgr8` are converted from the camera's format by the SDK, on
   the CPU.
 * The capture rate can be a multiple of the stream rate
-  (`encoding.stream_fps`): the dev config captures at 30 and streams at 15.
+  (`encoding.stream_fps`): the dev and installed configs capture at 30 and stream at 15.
   See [Capture rate and stream rate](../configuration#capture-rate-and-stream-rate).
 
 ## Latency: frame rate and colour timing [#latency-frame-rate-and-colour-timing]
 
-Most of the end-to-end latency is on the camera side, before the SDK
-delivers a frame set, and it scales with the capture frame interval. From the
-baseline of 2026-09-26
-(`server/docs/architecture/latency-review/baseline-2026-09-26.md`; two
-Femto Bolts, 15 fps capture, `rgb8`):
-
-| Measured                                              | p50         | p99          |
-| ----------------------------------------------------- | ----------- | ------------ |
-| Capture → depth received by the host                  | 94.4 ms     | 98.6 ms      |
-| Capture → colour received by the host                 | 134.2 ms    | 146.8 ms     |
-| SDK colour conversion and frame sync (`sdk_internal`) | 8.7–10.5 ms | 12.8–14.9 ms |
-| CPU alignment (`align`)                               | 2.5–4.1 ms  | 6.3–7.6 ms   |
-
-* **Colour arrives after depth.** At 15 fps colour reaches the host about
-  40 ms after depth (8–13 ms at 30 fps in the SDK probe). The SDK holds depth until the
-  matching colour frame is there, so every frame set waits for colour. This
-  happens in the camera and USB path, not in the server.
-* **30 fps capture halves it.** On the same two-camera rig, capturing at 30
-  and streaming at 15 cut colour arrival from about 134 to 67 ms and
-  capture-to-hand-off from 146.8 to 73.4 ms at p50, at the same stream rate
-  and bitrate. The dev config uses this. GPU work, RVM included, runs at
-  the stream rate, so its per-frame budget does not shrink.
-* The capture timestamps come from the SDK's clock mapping, so absolute
-  capture-to-host numbers may carry a constant offset. Comparisons between
-  runs are valid.
+Most of the end-to-end latency is on the camera side, before the SDK delivers a frame set, and it scales with the capture frame interval. At 15 fps colour reaches the host about 40 ms after depth (8–13 ms at 30 fps in the SDK probe), because the SDK holds depth until the matching colour frame is there. The dev config captures at 30 and streams at 15, which halves capture-to-hand-off. GPU work, RVM included, runs at the stream rate. The figures are on [Latency](./latency).
 
 ## Limits and guarantees [#limits-and-guarantees]
 

@@ -4,7 +4,7 @@
 
 A client fuses several rigs by connecting to one server per rig and laying out each server's per-camera clouds with that server's committed placement (`protocol/wire-format.md` §7, §9, §14, §18). The server side is plain: each instance is an ordinary single-server run. This page covers running two on one machine, for example one camera per instance.
 
-**Version.** Versions up to 0.1.1 cannot run two instances on one machine with real cameras. Enumeration opened every connected camera, so the second instance failed with `camera enumeration failed: uvc_open failed ... Return Code: -6` (the camera is busy) and stayed in `NEEDS_SETUP`, whichever instance started first. From 0.1.2 enumeration reads each camera's serial number from the device list without opening it, and only the camera named by `serial_number` is opened. A busy camera that is not yours no longer matters. If the camera you configured is busy, the instance fails and names its serial number and USB port.
+Enumeration reads each camera's serial number from the device list without opening it, and only the camera named by `serial_number` is opened. A busy camera that is not yours does not matter. If the camera you configured is busy, the instance fails and names its serial number and USB port.
 
 ## What each instance must own [#what-each-instance-must-own]
 

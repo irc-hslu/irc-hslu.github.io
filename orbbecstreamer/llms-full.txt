@@ -6771,13 +6771,12 @@ For a longer run, pass the input folder, iterations and a seed, preferably in th
 
 ## Smoke tests by hand [#smoke-tests-by-hand]
 
-| Flag                                     | Checks                                                                    | Needs cameras |
-| ---------------------------------------- | ------------------------------------------------------------------------- | ------------- |
-| `--cuda-test`                            | CUDA devices are visible and a kernel runs; exits 77 without a device     | No            |
-| `--nvenc-test`                           | NVENC has every HEVC feature the server needs; exits 77 without a device  | No            |
-| `--compression-test`, `--websocket-test` | Nothing: placeholders that print `... smoke test OK`                      | No            |
-| `--orbbec-test`                          | The SDK finds the cameras; ends with `Orbbec provider smoke test OK`      | Yes           |
-| `--orbbec-capture-test`                  | Frame sets arrive and pass CUDA upload, GPU statistics and the packetizer | Yes           |
+| Flag                    | Checks                                                                    | Needs cameras |
+| ----------------------- | ------------------------------------------------------------------------- | ------------- |
+| `--cuda-test`           | CUDA devices are visible and a kernel runs; exits 77 without a device     | No            |
+| `--nvenc-test`          | NVENC has every HEVC feature the server needs; exits 77 without a device  | No            |
+| `--orbbec-test`         | The SDK finds the cameras; ends with `Orbbec provider smoke test OK`      | Yes           |
+| `--orbbec-capture-test` | Frame sets arrive and pass CUDA upload, GPU statistics and the packetizer | Yes           |
 
 Run `./build/dev-debug/orbbec_streamer --help` for all flags; details in [Run the server](./running#command-line-reference).
 
@@ -6825,12 +6824,12 @@ You need:
 * `streams.alignment: color_to_depth` in the live config (the dev default),
 * a printer for the board, and a flat, rigid backing to mount it on.
 
-What is available today:
+What is available:
 
 | Feature                                                                  | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Print the board (`--print-charuco-board`)                                | Available                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Calibrate from the server console (`--calibrate-camera-pose`)            | Available. Tested with synthetic cameras; not yet validated with a printed board on hardware.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Calibrate from the server console (`--calibrate-camera-pose`)            | Available. Tested with synthetic cameras; hardware validation with a printed board is pending.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Load and check the saved calibration at startup                          | Available                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | One camera needs no calibration                                          | Available. With exactly one active camera and a missing or stale pose, the server writes the identity pose (revision stored + 1, or 1) at startup.                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Save the result safely, with a revision number                           | Available                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -6923,27 +6922,23 @@ identify every corner, even when the board is only partly in view.
 
    The run needs 5 accepted views and gives up after 120 seconds.
 
-   With `calibration.native_colour: true` (the default) the board is detected
-   in the camera's own 1280x720 colour image, with the colour lens model, and
-   the pose is moved to the depth camera with the extrinsic stored in the
-   camera. This is the change that makes the run solve: in the simulated
-   sessions below, detecting in the colour image resampled into the depth
-   image never gave two consistent cameras, while the native image did with
-   the old view rule. The new view rules (pose bins, still capture) add
-   diversity and the stall reasons, and they are used only with native colour;
-   on the aligned image (no colour calibration, an unsupported lens) the
-   server keeps the previous rule. Depth still helps: where a face-on board could be read two
-   ways, the depth at the centre of each square decides.
+   With `calibration.native_colour: true` (the default):
 
-   When no view has been kept for 4 seconds, the server log says why
-   (`no view kept for ... ms (poses-not-new): ...`): no camera sees the
-   board, only some cameras see it, a camera has not seen it together with
-   the others, views are rejected as blurred, too small, partly outside the
-   colour image or with holes in the depth, the poses are already covered
-   (with the empty pose bins), the board never stays still, or the solve
-   disagrees between cameras. Browser consoles do not receive these reasons
-   until the wire change that carries them is accepted; they see the nearest
-   existing reason instead.
+   * The board is detected in the camera's own 1280x720 colour image, with the colour lens model. The pose is moved to the depth camera with the extrinsic stored in the camera.
+   * Detecting in the colour image resampled into the depth image never gave two consistent cameras in the simulated sessions below, while the native image did.
+   * The view rules (pose bins, still capture) add diversity and the stall reasons. They apply only with native colour. On the aligned image (no colour calibration, an unsupported lens) the server keeps a simpler rule.
+   * Depth still helps: where a face-on board could be read two ways, the depth at the centre of each square decides.
+
+   When no view has been kept for 4 seconds, the server log says why (`no view kept for ... ms (poses-not-new): ...`). The reasons are:
+
+   * no camera sees the board, or only some cameras do;
+   * a camera has not seen it together with the others;
+   * views are rejected as blurred, too small, partly outside the colour image or with holes in the depth;
+   * the poses are already covered (with the empty pose bins);
+   * the board never stays still;
+   * the solve disagrees between cameras.
+
+   Browser consoles see the nearest existing reason instead.
 
    A browser console follows the same run through
    `server.calibration.progress`: the detected corners in each camera's tile,
@@ -6980,7 +6975,7 @@ cmake --build build/dev-debug --target simulated_calibration
 The test passes when the rotation is within 0.3°, the translation within
 5 mm and the board fit within 0.5 px RMS of the truth. The simulated cameras
 have a factory depth-to-colour error of about 1 mm and 0.1° that the server
-does not know (the SDK reports the unperturbed values). In the last run the
+does not know (the SDK reports the unperturbed values). The
 second camera came out 0.19° to 0.22° and 2.1 to 2.7 mm from the truth over
 three different sessions, with 0.07 to 0.12 px per view (all simulated).
 
@@ -7026,7 +7021,7 @@ views at once, and that result is what is saved.
 * **Gates.** A solve is accepted when the RMS error is at most
   `calibration.joint.max_rms_px`, every pair of cameras with at least 5 shared
   views has a translation consistency of at most
-  `calibration.joint.max_pair_translation_rms_m` (the same limit as before),
+  `calibration.joint.max_pair_translation_rms_m`,
   no camera's depth residual is above `calibration.joint.max_depth_residual_mm`,
   and the joint cost is not worse than the start. A failed gate fails that
   attempt only; the log names it, for example
@@ -7082,10 +7077,8 @@ solve.
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `camera-pose.report.json`        | Per-view, per-camera and per-pair RMS, the depth residual and correction, which cameras had a refined colour K (factory and refined values, the bias statistic), the settings used, the advisories and which cameras are behind each. |
 | `depth-quantization.report.json` | The depth histogram (64 bins), the range, the percentiles, the expected errors and 33 points of the reconstruction curve.                                                                                                             |
-| `floor.report.json`              | Not written yet (comes with the floor calibration).                                                                                                                                                                                   |
 
-`camera-pose.json` itself is unchanged: schema 1, no intrinsics, readable by
-older servers. An older server ignores the report file.
+`camera-pose.json` itself is schema 1 and carries no intrinsics.
 
 ### Advisories [#advisories]
 
@@ -7097,7 +7090,7 @@ middle of a run.
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `solved-before-rectification`       | The pose was measured before images were rectified. Calibrate again.                                                                                                                                                                                                                                                                                                                                                                                          |
 | `solved-unrectified`                | At least one camera's lens could not be rectified.                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `quality-unknown`                   | The committed calibration has no report (committed before the reports, or the report is missing).                                                                                                                                                                                                                                                                                                                                                             |
+| `quality-unknown`                   | The committed calibration has no report (the report is missing).                                                                                                                                                                                                                                                                                                                                                                                              |
 | `solved-before-warm-up`             | A camera had streamed for less than `calibration.joint.warm_up_minutes` (40) when the pose was solved (time-of-flight drift settles within 40 to 50 minutes). Let the cameras warm up and calibrate again.                                                                                                                                                                                                                                                    |
 | `reprojection-above-target`         | RMS above `target_rms_px`.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `pair-consistency-above-target`     | A pair above `target_pair_translation_m`.                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -7130,8 +7123,8 @@ the offset of the depth bias was recovered within 1 mm. Every number is
 **simulated**. The goal of the calibration programme is 0.1° and 2 mm, which
 this does **not** meet yet; it has to be validated on the rig. The test pins
 what is achieved (at most 0.2° and 4.5 mm), so a regression fails. The session
-is the scripted hand-held one, with the board carried further across the image
-than in the first W5 sessions so that the colour K can be checked. With a 1.5°
+is the scripted hand-held one, with the board carried across the image so
+that the colour K can be checked. With a 1.5°
 colour-to-depth extrinsic error the pose is off by about that error (1.3° and
 18 mm) and nothing in the solve can remove it; the advisories say so.
 
@@ -7209,12 +7202,10 @@ translation has the opposite sign of the one in the log and on the wire:
 
 Next to it the server writes `camera-pose.json.image-model`, a small file
 that records whether the pose was measured on rectified images (see
-[Rectification](./rectification)). It is a separate file on purpose: older
-servers read `camera-pose.json` strictly, so it keeps exactly the keys above.
-A pose without a matching sidecar (written before rectification, or by an
-older server) still loads and keeps its poses, and the server logs one warning,
-`calibrated before rectification - recalibration recommended`. Calibrate again
-after upgrading.
+[Rectification](./rectification)). It is a separate file on purpose: `camera-pose.json` keeps exactly the keys above.
+A pose without a matching sidecar still loads and keeps its poses, and the
+server logs one warning, `calibrated before rectification - recalibration
+recommended`. Calibrate again.
 
 The server writes a temporary file, flushes it to disk and renames it over
 the old one, so a crash leaves either the old or the new calibration. It
@@ -7339,8 +7330,8 @@ needs the operator role. The server refuses a board that breaks a rule above
 (`board-invalid`), one it cannot detect, such as a dictionary it does not
 know (`board-unsupported`), and a board it could not save
 (`board-persist-failed`). In every refusal nothing changes. Clients that do
-not take part in the `board-set` feature of the protocol keep seeing the board
-as before, without the name, revision and artwork fields.
+not take part in the `board-set` feature of the protocol see the board
+without the name, revision and artwork fields.
 
 ## Startup states [#startup-states]
 
@@ -7391,8 +7382,7 @@ has the full mapping.
   a calibration. An operator runs `--calibrate-camera-pose` on the server.
 * `true`: a client that holds the setup lock may start the calibration
   itself, and the server holds back normal media until the result is
-  committed. No client can connect yet, so today the only visible difference
-  is `WAITING_FOR_CALIBRATION` instead of `NEEDS_SETUP` in the log.
+  committed. The log shows `WAITING_FOR_CALIBRATION` instead of `NEEDS_SETUP`.
 
 In both modes a valid pose may be recalibrated. Only one client (or the
 console) can hold the setup lock at a time, and other clients keep their
@@ -7918,7 +7908,7 @@ mono_depth:
 | `mono_depth.engine_cache_dir` | path                           | `/var/lib/orbbec-streamer/engines`                                                                                                            | Where the TensorRT engine is built and kept, like `mask.rvm_engine_cache_dir`. The cache key covers the `.onnx` and the weights file it names, so replacing either rebuilds the engine.                                                                                                                                                                                                                   |
 
 * **Engine build.** The first start builds the engine from the ONNX (about a minute on an RTX 4090; the cache then loads it in a second). The server starts at once and the camera's depth is 0 (no depth) until the engine is ready; the status table says `estimated depth: warming up`. A build or load failure is logged once with the fix and the capture then stops with an error (the status says `failed`): a camera that cannot give metric depth is not streamed as `estimated`. Ctrl+C or `systemctl stop` during a first build cancels it at its next step.
-* **Intrinsics.** Estimated depth needs the camera's intrinsics from you: `intrinsics_path` or `horizontal_fov_deg`, otherwise the config is refused at load. The model's own field-of-view estimate is not used any more: on a Logitech BRIO it was 16 % low, and the metric scale is wrong by about as much. The metric solve never uses the webcam default of 70 degrees. With `horizontal_fov_deg` the model uses it and the camera publishes the pinhole intrinsics computed from it (the principal point at the tile centre, lens distortion not removed). With `intrinsics_path` the model is given the focal of the calibrated `fx` and `fy` (their mean), and the server logs one line naming the source (`depth intrinsics: calibration fx=... ` or `configured 78.0 deg`).
+* **Intrinsics.** Estimated depth needs the camera's intrinsics from you: `intrinsics_path` or `horizontal_fov_deg`, otherwise the config is refused at load. The model's own field-of-view estimate is not used (on a Logitech BRIO it was 16 % low, and the metric scale is wrong by about as much), and neither is the webcam default of 70 degrees. With `horizontal_fov_deg` the model uses it and the camera publishes the pinhole intrinsics computed from it (the principal point at the tile centre, lens distortion not removed). With `intrinsics_path` the model is given the focal of the calibrated `fx` and `fy` (their mean), and the server logs one line naming the source (`depth intrinsics: calibration fx=... ` or `configured 78.0 deg`).
 * **Tile.** The tile (`streams.depth`) must have the aspect ratio of the model input within 2 % (16:9 for both models). The image is resized to the model input, so another aspect would distort the geometry; such a config is refused at load.
 * **Range.** The model's metres are passed on in millimetres: depth outside `encoding.depth.minimum_depth_mm` to `maximum_depth_mm` gets the below-range or above-range code from the quantizer, as measured depth does. Only pixels the model marks invalid (and non-finite values) are code 0.
 * **Latency.** The model runs on the camera's processing stream: one inference per frame, the focal and shift recovery on the GPU, no host synchronisation. Measured on an RTX 4090 at 30 fps: MoGe-2 about 6.6 ms and Depth Anything about 2.4 ms of GPU time per frame (p99 below 7 ms and 2.5 ms); an RTX 3060 is estimated at about four times that (estimate, not measured). The stage latency is logged at shutdown (`mono depth GPU time per frame`).
@@ -7994,7 +7984,7 @@ The cameras' own delay grows with their frame interval: colour reaches the host 
 * With capture 30 and stream 15, the server keeps every second batch right after batching, before any GPU work. It counts capture slots, so a slot a camera skipped is filled by the next batch and the stream keeps its frame count.
 * Measured on two Femto Bolts, capture 30 / stream 15 against 15 / 15: capture-to-hand-off 146.8 → 73.4 ms at p50, at the same stream rate and bitrate.
 * Capturing at 30 doubles the USB traffic and the SDK's colour conversion on the CPU.
-* The dev config captures at 30 and streams at 15.
+* The dev config and the installed (packaged) config capture at 30 and stream at 15.
 
 ### `mask` [#mask]
 
@@ -8085,26 +8075,26 @@ To export the ONNX files for development, run
 
 Depth filtering on the GPU; see [GPU processing](./how-it-works/gpu-processing#bilateral-depth-filter).
 
-| Key                                                           | Type                                      | Default             | Description                                                                                                                                                                                                     |
-| ------------------------------------------------------------- | ----------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `depth_filter_backend`                                        | `bilateral_cuda`, `identity_copy`, `none` | `bilateral_cuda`    | Depth filter.                                                                                                                                                                                                   |
-| `bilateral_spatial_sigma_ratio`                               | float                                     | `0.0034722` (2/576) | Spatial sigma as a fraction of the smaller image side. Positive.                                                                                                                                                |
-| `bilateral_radius_ratio`                                      | float                                     | `0.0034722` (2/576) | Window radius as a fraction of the smaller image side. Non-negative.                                                                                                                                            |
-| `bilateral_color_sigma`                                       | float                                     | `60.0`              | Colour-difference sigma. Non-negative.                                                                                                                                                                          |
-| `bilateral_maximum_radius_pixels`                             | integer                                   | `16`                | Largest allowed resolved radius; a larger one stops start-up (no clamping). Positive.                                                                                                                           |
-| `mask_foreground_threshold`                                   | integer                                   | `128`               | 0 to 255. Foreground when the mask is at least this. Used by the filter, the seam passes and the depth calibrator.                                                                                              |
-| `bilateral_mask_threshold`                                    | integer                                   |                     | Deprecated and ignored (it never had an effect before 0.1.6; the effective value was 128). Still checked (0 to 255); the server logs one warning at start-up if it is present. Use `mask_foreground_threshold`. |
-| `bilateral_depth_sigma_mm`                                    | float                                     | `10`                | Depth range term of the filter, in millimetres; flat within one sigma. 0 and 0 for the ratio turns it off. Non-negative.                                                                                        |
-| `bilateral_depth_sigma_ratio`                                 | float                                     | `0.01`              | Relative part of the range sigma (times the depth). Non-negative.                                                                                                                                               |
-| `bilateral_fill_holes`                                        | bool                                      | `false`             | `true`: a pixel without depth takes its neighbours' mean, as before the seam passes.                                                                                                                            |
-| `seam_filter_enabled`                                         | bool                                      | `true`              | Colour occlusion test and flying-pixel and silhouette passes.                                                                                                                                                   |
-| `occlusion_test_enabled`                                      | bool                                      | `true`              | The colour occlusion test alone (needs `color_to_depth`).                                                                                                                                                       |
-| `occlusion_tolerance_mm`, `occlusion_tolerance_ratio`         | float                                     | `20`, `0.02`        | Occlusion tolerance, `max(mm, ratio × depth)`. Non-negative.                                                                                                                                                    |
-| `occlusion_zbuffer_downsample`                                | integer                                   | `2`                 | 1 to 4.                                                                                                                                                                                                         |
-| `occlusion_neighbourhood_px`                                  | integer                                   | `1`                 | 0 to 2.                                                                                                                                                                                                         |
-| `flying_pixel_radius_px`                                      | integer                                   | `1`                 | 0 to 3; 0 turns the flying-pixel test off.                                                                                                                                                                      |
-| `flying_pixel_jump_mm`, `flying_pixel_jump_ratio`             | float                                     | `30`, `0.03`        | Depth step above which neighbours are different surfaces. Non-negative, not both 0 while the radius is above 0.                                                                                                 |
-| `seam_erode_px`, `seam_search_px`, `seam_foreground_erode_px` | integer                                   | `2`, `4`, `1`       | Mask erosion at depth jumps: 0 to 4, `seam_erode_px` to 8, 0 to 2.                                                                                                                                              |
+| Key                                                           | Type                                      | Default             | Description                                                                                                                                                               |
+| ------------------------------------------------------------- | ----------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `depth_filter_backend`                                        | `bilateral_cuda`, `identity_copy`, `none` | `bilateral_cuda`    | Depth filter.                                                                                                                                                             |
+| `bilateral_spatial_sigma_ratio`                               | float                                     | `0.0034722` (2/576) | Spatial sigma as a fraction of the smaller image side. Positive.                                                                                                          |
+| `bilateral_radius_ratio`                                      | float                                     | `0.0034722` (2/576) | Window radius as a fraction of the smaller image side. Non-negative.                                                                                                      |
+| `bilateral_color_sigma`                                       | float                                     | `60.0`              | Colour-difference sigma. Non-negative.                                                                                                                                    |
+| `bilateral_maximum_radius_pixels`                             | integer                                   | `16`                | Largest allowed resolved radius; a larger one stops start-up (no clamping). Positive.                                                                                     |
+| `mask_foreground_threshold`                                   | integer                                   | `128`               | 0 to 255. Foreground when the mask is at least this. Used by the filter, the seam passes and the depth calibrator.                                                        |
+| `bilateral_mask_threshold`                                    | integer                                   |                     | Deprecated and ignored (the effective value is 128). Still checked (0 to 255); the server logs one warning at start-up if it is present. Use `mask_foreground_threshold`. |
+| `bilateral_depth_sigma_mm`                                    | float                                     | `10`                | Depth range term of the filter, in millimetres; flat within one sigma. 0 and 0 for the ratio turns it off. Non-negative.                                                  |
+| `bilateral_depth_sigma_ratio`                                 | float                                     | `0.01`              | Relative part of the range sigma (times the depth). Non-negative.                                                                                                         |
+| `bilateral_fill_holes`                                        | bool                                      | `false`             | `true`: a pixel without depth takes its neighbours' mean.                                                                                                                 |
+| `seam_filter_enabled`                                         | bool                                      | `true`              | Colour occlusion test and flying-pixel and silhouette passes.                                                                                                             |
+| `occlusion_test_enabled`                                      | bool                                      | `true`              | The colour occlusion test alone (needs `color_to_depth`).                                                                                                                 |
+| `occlusion_tolerance_mm`, `occlusion_tolerance_ratio`         | float                                     | `20`, `0.02`        | Occlusion tolerance, `max(mm, ratio × depth)`. Non-negative.                                                                                                              |
+| `occlusion_zbuffer_downsample`                                | integer                                   | `2`                 | 1 to 4.                                                                                                                                                                   |
+| `occlusion_neighbourhood_px`                                  | integer                                   | `1`                 | 0 to 2.                                                                                                                                                                   |
+| `flying_pixel_radius_px`                                      | integer                                   | `1`                 | 0 to 3; 0 turns the flying-pixel test off.                                                                                                                                |
+| `flying_pixel_jump_mm`, `flying_pixel_jump_ratio`             | float                                     | `30`, `0.03`        | Depth step above which neighbours are different surfaces. Non-negative, not both 0 while the radius is above 0.                                                           |
+| `seam_erode_px`, `seam_search_px`, `seam_foreground_erode_px` | integer                                   | `2`, `4`, `1`       | Mask erosion at depth jumps: 0 to 4, `seam_erode_px` to 8, 0 to 2.                                                                                                        |
 
 The new keys are described on [Seam quality](./seam-quality); they are checked
 when the file is loaded, with any backend. The four range checks on the older
@@ -8130,7 +8120,12 @@ NVENC HEVC encoding. See [Stream layout](./stream-layout) and [Encoding](./how-i
 
 Bitrates are per camera; in `concatenated_batch` the encoder runs at bitrate × cameras. With encoding on, the loader also checks that some HEVC Main-tier level up to 6.2 admits the surface size, stream rate and total bitrate.
 
-**Depth quantization profile.** At start-up the server loads `quantization_profile_path` if the file exists; its range must equal `minimum_depth_mm`/`maximum_depth_mm`. If the file doesn't exist, the server logs `depth quantization profile not found ...; using linear 10-bit mapping`. If the file exists but cannot be used (unknown schema version, parse error, invalid table or another range), the server does not stop: it logs one error that names the file and the reason, uses the linear mapping for the configured range, and reports the depth-quantization calibration as `stale`. Create or replace the profile with the [depth quantization calibrator](./depth-quantization-calibrator), or from a browser that holds the setup lock (see [Calibrate from the browser](./depth-quantization-calibrator#calibrate-from-the-browser)); a browser commit writes this same file.
+**Depth quantization profile.** At start-up the server loads `quantization_profile_path` if the file exists. Its range must equal `minimum_depth_mm`/`maximum_depth_mm`.
+
+* Missing file: the server logs `depth quantization profile not found ...; using linear 10-bit mapping`.
+* File that cannot be used (unknown schema version, parse error, invalid table or another range): the server does not stop. It logs one error that names the file and the reason, uses the linear mapping for the configured range, and reports the depth-quantization calibration as `stale`.
+
+Create or replace the profile with the [depth quantization calibrator](./depth-quantization-calibrator), or from a browser that holds the setup lock (see [Calibrate from the browser](./depth-quantization-calibrator#calibrate-from-the-browser)). A browser commit writes this same file.
 
 ### `calibration` [#calibration]
 
@@ -8438,7 +8433,7 @@ the Operator Console's depth range screen uses.
 4. **Solved, awaiting commit.** The calibration stays `running` and its
    `message` reads `solved; awaiting commit`. Protocol 1.1 clients also get
    `awaitingCommit: true` on the status, which is what they use to offer
-   Commit. No `server.calibration.result` is sent yet, and nothing is changed
+   Commit. No `server.calibration.result` is sent at this point, and nothing is changed
    or saved.
 5. **Commit.** The server writes the profile to
    `encoding.depth.quantization_profile_path` (atomically), raises the depth
@@ -8448,29 +8443,17 @@ the Operator Console's depth range screen uses.
    `server.metadata.revision-changed` and the new stream descriptors that
    carry the new profile.
 
-   The revision is saved in the same step as the profile, in
-   `<quantization_profile_path>.revision` (a small JSON file next to the
-   profile), so it survives a restart: after commits at revisions 2, 3 and 4 a
-   restart reports 4, and the next commit is 5. A revision is not reused for
-   different content, unless the `.revision` file is deleted, damaged or cannot
-   be written (the server then logs a warning); in that case numbering restarts
-   at 2. If the profile file has no matching `.revision` entry
-   (the offline tool or a hand edit replaced it, or an older server wrote
-   it), the server gives it the next revision and records that. A file that
-   cannot be used (the linear fallback) is new content as well, and so is a
-   changed configured range. A profile with no `.revision` file at all starts
-   at 2; with no profile and no `.revision` file the linear default is
-   revision 1 (recorded at start-up), and the first commit is 2 (the calibration record is
-   `missing` at revision 0 until then). Keep the `.revision` file with the
-   profile. The server writes it before it replaces the profile, so a commit
-   that cannot save the revision is rejected and leaves the old profile in place.
+   The revision is saved in the same step as the profile, in `<quantization_profile_path>.revision` (a small JSON file next to the profile), so it survives a restart: after commits at revisions 2, 3 and 4 a restart reports 4, and the next commit is 5.
+
+   * Keep the `.revision` file with the profile. The server writes it before it replaces the profile, so a commit that cannot save the revision is rejected and leaves the old profile in place.
+   * If the `.revision` file is deleted or damaged, numbering restarts at 2 and the server logs a warning.
+   * A profile that has no matching `.revision` entry (a hand edit or the offline tool replaced it) gets the next revision.
+   * With no profile and no `.revision` file the linear default is revision 1, and the first commit is 2.
 
 Cancel, releasing the lock, a disconnect and an expired lease all abandon the
 run: the calibration returns to the state it had before, nothing is written,
 and no result is sent. A run that fails (for example, no depth was seen)
 ends with `accepted: false` and a message; the profile in force is kept.
-
-If the encoder ever refuses a committed profile (it checks what the server checked before saving, so this should not happen), the server keeps running, logs one error and reports the depth-quantization calibration as `stale` with the reason.
 
 The commit takes effect on the live stream. The encoder switches to the new
 table at the next frame set and starts that frame set with a keyframe, so a
@@ -8616,12 +8599,7 @@ It is replaced at every commit, written atomically, and its size is fixed
 }
 ```
 
-Since the quality work the file also carries `"format":
-"depth-quantization-report-v1"`, `"advisories"` (for example
-`["depth-range-clipped"]` when more than 5 % of the calibration samples fell
-outside the committed range) and `"notes"`. A report from before that change
-still loads, with no advisories. An operator console can ask for it
-through the `calibration-quality` feature (see [Camera calibration](./camera-calibration)).
+The file also carries `"format": "depth-quantization-report-v1"`, `"advisories"` (for example `["depth-range-clipped"]` when more than 5 % of the calibration samples fell outside the committed range) and `"notes"`. An operator console can ask for it through the `calibration-quality` feature (see [Camera calibration](./camera-calibration)).
 
 The depth profile is a histogram of depth values, so it does not depend on
 lens geometry: rectification neither marks it nor needs it recalibrated. The
@@ -8686,7 +8664,7 @@ camera 1 --> SDK --> capture thread 1 --+
                               encode thread (NVENC)
                                         |
                                         v
-     hand-off --> latency telemetry, debug output recorder, media fan-out (not wired)
+     hand-off --> latency telemetry, debug output recorder, media fan-out (with serving on)
 ```
 
 The batcher and the stream-rate filter have no thread of their own: they run
@@ -8715,8 +8693,7 @@ pushes the batch into the upload queue.
    per batch in `concatenated_batch` mode, one per camera in `per_camera`
    mode ([Stream layout](../stream-layout)).
 7. **Hand-off.** The bundle is recorded for the latency telemetry and passed
-   to the debug recorder when output recording is on. This is where the
-   media fan-out will take it once serving is wired.
+   to the debug recorder when output recording is on and to the media fan-out when serving is on.
 
 ## Threads and ownership [#threads-and-ownership]
 
@@ -8764,19 +8741,19 @@ out, the new batch is dropped and counted; the server keeps running. The
 drop counters and warnings are explained in
 [Read the telemetry](../telemetry#rate-tables).
 
-A slow consumer at the end (preview, disk, and later a network client)
-cannot block capture, GPU processing or NVENC. For network clients the
-`MediaFanout` library already enforces this with per-session bounded queues;
+A slow consumer at the end (preview, disk, a network client)
+cannot block capture, GPU processing or NVENC. For network clients
+`MediaFanout` enforces this with per-session bounded queues;
 see [Serve to browsers](../serving#media-fan-out).
 
 ## Side paths [#side-paths]
 
-| Side path                          | Taps                                                                                          | Cost to the hot path                                                                                 |
-| ---------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Live preview (`run.preview`)       | The processed batch, after it is queued for encoding                                          | Shares GPU buffers (no copy) and holds one upload slot. Measured cost: a few microseconds.           |
-| Debug recorder (`debug_recording`) | GPU inputs after upload; encoded bundles after hand-off                                       | Non-blocking push; drops when the disk or decoder falls behind                                       |
-| Calibration tap                    | Capture batches, only while a camera-pose calibration runs (today: `--calibrate-camera-pose`) | Copies frame references (no pixels) and never waits; see [Camera calibration](../camera-calibration) |
-| Setup service                      | Builds the setup state after the cameras start; checks the setup lease once a second          | Not on the frame path                                                                                |
+| Side path                          | Taps                                                                                                            | Cost to the hot path                                                                                 |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Live preview (`run.preview`)       | The processed batch, after it is queued for encoding                                                            | Shares GPU buffers (no copy) and holds one upload slot. Measured cost: a few microseconds.           |
+| Debug recorder (`debug_recording`) | GPU inputs after upload; encoded bundles after hand-off                                                         | Non-blocking push; drops when the disk or decoder falls behind                                       |
+| Calibration tap                    | Capture batches, only while a camera-pose calibration runs (`--calibrate-camera-pose` or a browser-started run) | Copies frame references (no pixels) and never waits; see [Camera calibration](../camera-calibration) |
+| Setup service                      | Builds the setup state after the cameras start; checks the setup lease once a second                            | Not on the frame path                                                                                |
 
 ## Clock domains [#clock-domains]
 
@@ -8791,19 +8768,17 @@ The frame set's capture timestamp is its depth frame's global timestamp; a
 batch's timestamp is the latest one of its cameras. The server converts
 capture timestamps to the steady clock with one offset, measured once per
 process. A step in the system clock while the server runs (not a gradual
-NTP adjustment) therefore shifts converted timestamps until restart. The
-conversion to wire microseconds exists and is tested, but nothing sends it
-yet.
+NTP adjustment) therefore shifts converted timestamps until restart.
 
 ## What leaves the server [#what-leaves-the-server]
 
-| Output                                                                                    | Status                                                                                                                                                     |
-| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Encoded bundles (colour + depth HEVC access units, camera tiles, depth quantization info) | Produced; handed to the debug recorder only                                                                                                                |
-| `setup.json` in `debug_recording.directory`                                               | Written at every start. A local debug file, not the client protocol                                                                                        |
-| Setup state (cameras, intrinsics, stream descriptors, calibration revision)               | Built in the process for the planned session layer                                                                                                         |
-| WebTransport sessions to browsers                                                         | Not available. Session control, media fan-out and the gateway IPC exist as tested libraries, not wired into `LiveApp`; see [Serve to browsers](../serving) |
-| On-demand keyframes for joining or recovering clients                                     | The encoder supports them; nothing requests them until serving exists                                                                                      |
+| Output                                                                                    | Status                                                                                |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Encoded bundles (colour + depth HEVC access units, camera tiles, depth quantization info) | Handed to the debug recorder and, with serving on, to the media fan-out               |
+| `setup.json` in `debug_recording.directory`                                               | Written at every start. A local debug file, not the client protocol                   |
+| Setup state (cameras, intrinsics, stream descriptors, calibration revision)               | Sent to browser sessions over the control stream; see [Serve to browsers](../serving) |
+| WebTransport sessions to browsers                                                         | Available with `serving.enabled: true` (off by default)                               |
+| On-demand keyframes for joining or recovering clients                                     | Requested by the media fan-out                                                        |
 
 ## Related pages [#related-pages]
 
@@ -8896,9 +8871,9 @@ visible to the server.
 * After all cameras stream, the server runs the SDK's **device clock
   sync** once for all cameras (`interval_ms=0` in the log). It does not
   repeat it: the global timestamp already follows each clock's drift, and a
-  repeated sync steps the device clocks, which pushed the time difference
-  between two cameras up to 15 ms for a few seconds after each sync.
-  Synced once, two hardware-synced Femto Bolts stayed within 0.11 ms of
+  repeated sync steps the device clocks and briefly widens the time
+  difference between cameras (up to 15 ms).
+* With one sync, two hardware-synced Femto Bolts stayed within 0.11 ms of
   each other over a 10-minute run, once the first minutes had settled.
 * Frame sets whose timestamp is 0 (global timestamps not ready yet) are
   dropped.
@@ -8939,51 +8914,24 @@ The batcher turns per-camera frame sets into batches:
 
 ### Offset tracking [#offset-tracking]
 
-With hardware sync, the cameras expose within about 0.2 ms of each other,
-but their timestamps can disagree by more. The SDK maps each camera's clock
-to host time with its own straight-line fit and refits it every few seconds.
-Between refits one camera's timestamps can drift away from the others':
-measured on two Femto Bolts, by up to 0.3 ms per frame in the first seconds
-of a run and about 0.26 ms per second later, reset at each refit. Once that
-error passes the tolerance, every frame set of every camera fails to match
-until the next refit. One such 4-second gap cost 246 frame sets at 30 fps.
+With hardware sync, the cameras expose within about 0.2 ms of each other, but their timestamps can disagree by more. The SDK maps each camera's clock to host time with its own straight-line fit and refits it every few seconds. Between refits one camera's timestamps drift away from the others' (measured on two Femto Bolts: up to 0.3 ms per frame in the first seconds, about 0.26 ms per second later, reset at each refit). Once the error passes the tolerance, no frame set matches until the next refit. One such 4-second gap cost 246 frame sets at 30 fps.
 
-So when every camera is a hardware-sync primary or secondary, the batcher
-tracks each camera's offset to the first camera. It learns the offset from
-the batches it forms (an average over about 8 batches) and compares
-timestamps after subtracting it. A slow drift is followed and costs no
-batches. The learned offset is limited to half the frame interval minus the
-tolerance (11.7 ms at 30 fps, 28.3 ms at 15 fps with 5000 µs), so the batcher
-never pairs a frame set with the camera's previous or next frame. A camera
-that misses a slot is still a whole frame interval off, and that frame set
-is dropped as before. Batches keep the cameras' own timestamps and spread.
-Free-running cameras (`sync.enabled: false`) are not tracked.
+So when every camera is a hardware-sync primary or secondary, the batcher tracks each camera's offset to the first camera:
 
-If 8 frame sets in a row find no partner (the error outran the limit, or the
-SDK refitted its mapping to a new offset), the batcher re-acquires the
-offset, but only for the cameras whose offset no longer fits. It estimates
-the error from the waiting frame sets. With each camera's frame counter it
-gets the error exactly: under hardware sync the counters advance once per
-trigger, with a constant difference between cameras (measured on two Femto
-Bolts). Without the counters, it follows a gradual drift and takes a sudden
-jump only when the new error is within the limit. An error beyond the limit
-plus the tolerance is as close to the neighbouring frame as to the right
-one, so the batcher does not guess. It forms no batch and the server stops
-after 5 s with `no batch for N ms` (10 s before the first batch).
+* It learns the offset from the batches it forms (an average over about 8 batches) and compares timestamps after subtracting it. A slow drift is followed and costs no batches.
+* The learned offset is limited to half the frame interval minus the tolerance (11.7 ms at 30 fps, 28.3 ms at 15 fps with 5000 µs), so a frame set is never paired with the camera's previous or next frame. A camera that misses a slot is still a whole frame interval off, and that frame set is dropped.
+* Batches keep the cameras' own timestamps and spread.
+* Free-running cameras (`sync.enabled: false`) are not tracked.
 
-The counters' difference is learned once it held for 30 batches in a row,
-because it changes while the cameras settle at start-up. If it changes
-later while the timestamps still pair the frames (a secondary lost a
-trigger, a counter wrapped), the new difference is learned. If the
-timestamps cannot vouch for the pairing either, the batch is never sent on
-and the server stops at once.
+If 8 frame sets in a row find no partner, the batcher re-acquires the offset, only for the cameras whose offset no longer fits:
 
-If every camera's clock steps back together, the server keeps the capture
-timestamps it sends going forward: it adds the step to every later
-timestamp (`timeline re-anchors` in [the telemetry](../telemetry)).
+* With each camera's frame counter it gets the error exactly: under hardware sync the counters advance once per trigger, with a constant difference between cameras. The difference is learned once it held for 30 batches in a row.
+* Without the counters, it follows a gradual drift and takes a sudden jump only when the new error is within the limit.
+* If it cannot vouch for the pairing, it forms no batch, and the server stops after 5 s with `no batch for N ms` (10 s before the first batch).
 
-The session summary shows the largest spread and tracked offset:
-`frame batcher: ... max skew 5.18 ms, max tracked camera offset 2.24 ms`.
+If every camera's clock steps back together, the server keeps the capture timestamps it sends going forward by adding the step to every later timestamp (`timeline re-anchors` in [the telemetry](../telemetry)).
+
+The session summary shows the largest spread and tracked offset: `frame batcher: ... max skew 5.18 ms, max tracked camera offset 2.24 ms`.
 
 So a batch always has one frame set from **every** active camera, in config
 order. There are no partial batches: if one camera delivers nothing, no
@@ -9026,36 +8974,12 @@ camera does not offer when the camera starts.
 * `rgb8` and `bgr8` are converted from the camera's format by the SDK, on
   the CPU.
 * The capture rate can be a multiple of the stream rate
-  (`encoding.stream_fps`): the dev config captures at 30 and streams at 15.
+  (`encoding.stream_fps`): the dev and installed configs capture at 30 and stream at 15.
   See [Capture rate and stream rate](../configuration#capture-rate-and-stream-rate).
 
 ## Latency: frame rate and colour timing [#latency-frame-rate-and-colour-timing]
 
-Most of the end-to-end latency is on the camera side, before the SDK
-delivers a frame set, and it scales with the capture frame interval. From the
-baseline of 2026-09-26
-(`server/docs/architecture/latency-review/baseline-2026-09-26.md`; two
-Femto Bolts, 15 fps capture, `rgb8`):
-
-| Measured                                              | p50         | p99          |
-| ----------------------------------------------------- | ----------- | ------------ |
-| Capture → depth received by the host                  | 94.4 ms     | 98.6 ms      |
-| Capture → colour received by the host                 | 134.2 ms    | 146.8 ms     |
-| SDK colour conversion and frame sync (`sdk_internal`) | 8.7–10.5 ms | 12.8–14.9 ms |
-| CPU alignment (`align`)                               | 2.5–4.1 ms  | 6.3–7.6 ms   |
-
-* **Colour arrives after depth.** At 15 fps colour reaches the host about
-  40 ms after depth (8–13 ms at 30 fps in the SDK probe). The SDK holds depth until the
-  matching colour frame is there, so every frame set waits for colour. This
-  happens in the camera and USB path, not in the server.
-* **30 fps capture halves it.** On the same two-camera rig, capturing at 30
-  and streaming at 15 cut colour arrival from about 134 to 67 ms and
-  capture-to-hand-off from 146.8 to 73.4 ms at p50, at the same stream rate
-  and bitrate. The dev config uses this. GPU work, RVM included, runs at
-  the stream rate, so its per-frame budget does not shrink.
-* The capture timestamps come from the SDK's clock mapping, so absolute
-  capture-to-host numbers may carry a constant offset. Comparisons between
-  runs are valid.
+Most of the end-to-end latency is on the camera side, before the SDK delivers a frame set, and it scales with the capture frame interval. At 15 fps colour reaches the host about 40 ms after depth (8–13 ms at 30 fps in the SDK probe), because the SDK holds depth until the matching colour frame is there. The dev config captures at 30 and streams at 15, which halves capture-to-hand-off. GPU work, RVM included, runs at the stream rate. The figures are on [Latency](./latency).
 
 ## Limits and guarantees [#limits-and-guarantees]
 
@@ -9110,7 +9034,7 @@ The server encodes every synchronised frame set on the GPU with NVENC, the
 hardware video encoder on NVIDIA GPUs. Colour and depth are two independent
 HEVC (H.265) video streams that together form one logical **bundle**.
 Encoding is on when `encoding.enabled: true`. The encoded bundles go to the
-debug recorder today, and to browsers once serving exists (see
+debug recorder and, with serving on, to browsers (see
 [Serve to browsers](../serving)).
 
 Terms used on this page:
@@ -9183,9 +9107,7 @@ defaults at a 15 fps stream rate a colour access unit is about 100 kB per camera
 access unit about 67 kB.
 
 The bitrate is fixed for the whole run. It also sets the HEVC level in the
-codec string (see [Stream layout](../stream-layout#trade-offs)). Adapting the
-bitrate to a client's network is planned with serving and does not exist
-yet.
+codec string (see [Stream layout](../stream-layout#trade-offs)).
 
 ## GOP and keyframes [#gop-and-keyframes]
 
@@ -9214,13 +9136,7 @@ streams. Without it the client waits up to a whole GOP.
 * A periodic IDR serves pending requests, but does not delay the next forced
   one.
 
-Status: the encoder side (`NvencEncodeStage::request_keyframe`) is
-implemented and tested. Nothing calls it yet. The media fan-out
-(`MediaFanout`) already raises a keyframe request when a session joins or
-after a drop; binding that callback to the encoder is part of the serving
-wiring that is still missing. A message that lets a
-client ask for a keyframe is proposed for the wire contract but not yet
-accepted.
+The media fan-out raises a keyframe request when a session joins or after a drop, and the serving code passes it to `NvencEncodeStage::request_keyframe` for that bundle.
 
 ## Encoder sessions [#encoder-sessions]
 
@@ -9263,32 +9179,13 @@ encoding faster; it only adds latency after a stall.
 
 ## Measured timing [#measured-timing]
 
-From the 2026-09-26 baseline (two Femto Bolts, RTX 4090,
-`dev-relwithdebinfo`, 15 fps, `concatenated_batch`, 1280 × 576 surfaces):
+Measured on two Femto Bolts and an RTX 4090 (`dev-relwithdebinfo`, 15 fps, `concatenated_batch`, 1280 × 576 surfaces), with input surfaces registered once and colour and depth submitted before either is collected:
 
-| Metric                                                    | p50        | p99        |
-| --------------------------------------------------------- | ---------- | ---------- |
-| Time in the encode queue (`encode_queue`), one 5 s window | 0.2 ms     | 0.6 ms     |
-| Colour access unit out (`encode_color`), one 5 s window   | 1.4 ms     | 2.1 ms     |
-| Colour and depth both out (`encode_bundle`), across runs  | 1.9–2.4 ms | 3.5–4.2 ms |
+| Metric                                                                                             | p50          | p99        |
+| -------------------------------------------------------------------------------------------------- | ------------ | ---------- |
+| Colour and depth access units out, isolated test with noise input (the worst case for the encoder) | 0.72–0.85 ms | 0.9–1.0 ms |
 
-Isolated encodes of 30–35 ms appear in the maximum without raising the p99.
-The `LIVE PIPELINE` `encode` row and the `encode_*` latency lines show these
-numbers on your machine; see [Read the telemetry](../telemetry#latency-report).
-These numbers are from before two encoder changes: input surfaces are now
-registered with NVENC once, and colour and depth are encoded in parallel.
-Isolated tests at the same 1280 × 576 size with noise input, the worst case
-for the encoder:
-
-| Colour + depth access units out                                | p50          | p99        |
-| -------------------------------------------------------------- | ------------ | ---------- |
-| Before (registered every frame, colour then depth)             | 3.5 ms       | 7.1 ms     |
-| Registered once, colour then depth                             | 1.4–1.6 ms   | 1.8–1.9 ms |
-| Registered once, both submitted, then both collected (current) | 0.72–0.85 ms | 0.9–1.0 ms |
-
-Since the parallel change, `encode_color` also covers converting and
-submitting depth, so it is close to `encode_bundle`. A new hardware baseline will replace the
-first table.
+`encode_color` also covers converting and submitting depth, so it is close to `encode_bundle`. Isolated encodes of 30–35 ms can appear in the maximum without raising the p99. The `LIVE PIPELINE` `encode` row and the `encode_*` latency lines show these numbers on your machine; see [Read the telemetry](../telemetry#latency-report).
 
 ## Limits and guarantees [#limits-and-guarantees]
 
@@ -9345,9 +9242,6 @@ pinned host memory and the same on the GPU. When every slot is in use, the
 new batch is dropped and counted; see
 [Read the telemetry](../telemetry#rate-tables).
 
-Measured (baseline of 2026-09-26, two cameras): upload queue + submit
-0.6–0.8 ms p50, 1.7–2.0 ms p99.
-
 ## The processing stage [#the-processing-stage]
 
 The processing thread waits for the batch's upload events, runs the mask
@@ -9397,10 +9291,7 @@ downsample ratio are in its file name, for example
 * the depth size (colour is aligned to it),
 * `mask.rvm_downsample_ratio`.
 
-A mismatch stops the server, after the cameras are opened (with a cached
-engine, before the pipeline starts; after a first-run build, at the first
-batch after the build fails to load). If a configured camera is missing, the active count drops and
-the batch-2 engine no longer fits.
+A mismatch stops the server after the cameras are opened. If a configured camera is missing, the active count drops and the batch-2 engine no longer fits.
 
 RVM's recurrent state carries over from one batch to the next. It is not
 reset when batches are dropped, so the matte can take a few frames to
@@ -9426,8 +9317,7 @@ colour-guided bilateral filter on each camera's depth
   sharp and no value between two surfaces is made. A neighbour across a depth
   jump never contributes.
 * A foreground pixel with no depth stays 0 (`bilateral_fill_holes: false`).
-  With `true` it takes a value from its neighbours when any has one, as the
-  filter did before the seam passes.
+  With `true` it takes a value from its neighbours when any has one,.
 
 | Key                               | Default | Effect                                                                                           |
 | --------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
@@ -9475,8 +9365,7 @@ when the cameras capture at 30.
   engine.
 * **Output buffers are pooled.** Masks and filtered depths come from a pool
   sized for everything in flight, so a running pipeline makes no GPU
-  allocations or frees (a `cudaFree` waits for all GPU work: 50 ms during a
-  50 ms kernel, against 0 µs for returning a buffer to the pool). The pool
+  allocations or frees. The pool
   grows during the first batches and then stays constant.
 * **One GPU.** Upload, processing and RVM use the default CUDA device;
   `encoding.gpu_ordinal` selects the device only for NVENC. Keep it at `0`
@@ -9508,8 +9397,8 @@ when the cameras capture at 30.
 
 
 The server treats latency as part of correctness: it must not add avoidable
-delay on top of an uncertain network. This page explains where the time goes
-today, which targets apply, and what is still planned. "p50" is the median
+delay on top of an uncertain network. This page explains where the time goes,
+which targets apply, and what is still planned. "p50" is the median
 and "p99" the value that 99 % of frames stay below. All figures are from
 the measured baseline of 2026-09-26
 (`server/docs/architecture/latency-review/baseline-2026-09-26.md`) unless
@@ -9546,7 +9435,7 @@ Inside the server's part:
 | GPU processing (mask + bilateral filter, no RVM) | 0.25–0.48 ms | 1.0–1.2 ms |
 | NVENC, colour and depth out                      | 1.9–2.4 ms   | 3.5–4.2 ms |
 
-These figures are at 15 fps capture; for the 30 fps capture now in the dev config see [the capture-rate lever](#the-biggest-lever-capture-rate). About 140 ms of the 155 ms happen before the SDK hands
+These figures are at 15 fps capture; for the 30 fps capture in the dev config see [the capture-rate lever](#the-biggest-lever-capture-rate). About 140 ms of the 155 ms happen before the SDK hands
 the frames to the server. The server code adds about 6–8 ms typically and about 12 ms at
 p99. Capture timestamps come from the camera clock mapped to the host clock,
 so absolute capture-relative numbers may carry a constant offset;
@@ -9564,8 +9453,8 @@ guarantees.
 | Segment                                         | Target                                 | Status                                                                   |
 | ----------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------ |
 | SDK delivers → access unit handed off           | ≤ 12 ms p99 (≤ 8 ms p50), RVM included | Met at 11.5–12.3 ms without RVM; RVM not yet measured                    |
-| Access unit ready → bytes handed to QUIC        | ≤ 0.5 ms p99 (≤ 0.2 ms p50)            | Needs serving; the WebTransport spike measured \< 0.5 ms                 |
-| Drop or join → first aligned keyframe delivered | ≤ 2 frame intervals                    | Encoder side ready (on-demand keyframes); needs serving                  |
+| Access unit ready → bytes handed to QUIC        | ≤ 0.5 ms p99 (≤ 0.2 ms p50)            | Not measured end to end; the WebTransport spike measured \< 0.5 ms       |
+| Drop or join → first aligned keyframe delivered | ≤ 2 frame intervals                    | Not measured                                                             |
 | Sensor → SDK delivery                           | Measure first, then set                | Camera-side; halved by [30 fps capture](#the-biggest-lever-capture-rate) |
 
 ## What the server does to avoid adding latency [#what-the-server-does-to-avoid-adding-latency]
@@ -9575,7 +9464,7 @@ guarantees.
   drops its oldest batch, so after a stall the pipeline continues with the
   newest frames instead of working through a backlog. In a test with the
   encoder slowed to twice the frame period, batch → hand-off stayed at
-  46 ms p50 / 67 ms p90, against 248 / 267 ms with the earlier deep queues.
+  46 ms p50 / 67 ms p90, against 248 / 267 ms with deep queues.
 * **Bounded GPU memory.** The number of upload slots is computed from
   everything that can hold a batch. If they still run out, the batch is
   dropped and counted; the server never stops for it.
@@ -9589,14 +9478,13 @@ guarantees.
   one-frame VBV; see [Encoding](./encoding#low-delay-settings).
 * **On-demand keyframes.** The encoder can force an aligned keyframe for one
   bundle (at most every 250 ms), so a client that joins or loses data does
-  not wait for the next periodic IDR (up to 4 s at the default GOP). The
-  network caller comes with serving.
+  not wait for the next periodic IDR (up to 4 s at the default GOP).
 
 A slow consumer never blocks capture, GPU processing or NVENC.
 
 ## The biggest lever: capture rate [#the-biggest-lever-capture-rate]
 
-The camera side scales with the capture frame interval, so the server captures faster than it streams. With capture 30 / stream 15 (the dev config) it keeps every second batch right after batching, before any GPU work, and the stream keeps its rate and bitrate. Measured on the same two-camera rig, 3 minutes each, 15/15 against 30/15:
+The camera side scales with the capture frame interval, so the server captures faster than it streams. With capture 30 / stream 15 (the dev and installed configs) it keeps every second batch right after batching, before any GPU work, and the stream keeps its rate and bitrate. Measured on the same two-camera rig, 3 minutes each, 15/15 against 30/15:
 
 | Metric                  | 15 / 15  | 30 / 15 |
 | ----------------------- | -------- | ------- |
@@ -9632,34 +9520,16 @@ figure is not a latency; do not read it as 0 ms.
 Keep a quiet machine: CPU contention shows up as a higher `sdk->handoff` p99
 and `batch_wait`, because alignment runs on the CPU per camera.
 
-## Done and planned [#done-and-planned]
+## Planned [#planned]
 
-Done:
-
-* Stage timing in the telemetry, and a hardware baseline.
-* On-demand aligned keyframes in the encoder. The network caller comes with
-  serving.
-* Preview, debug recording and drop logging moved off the hot threads.
-* Latest-wins queues of 2, and running out of upload slots handled as a
-  counted drop.
-* Pooled GPU output buffers: no `cudaMalloc` or `cudaFree` while running.
-* Capture at 30 fps, stream at 15: about 73 ms less end to end; see [the capture-rate lever](#the-biggest-lever-capture-rate).
-* Batcher offset tracking for hardware-synced cameras, so SDK clock-fit drift no longer drops batches; see [Offset tracking](./capture-and-sync#offset-tracking).
-* NVENC inputs registered once, and colour and depth submitted before
-  either is collected. Both access units come out in 0.73 ms p50 and 1.0 ms
-  p99 in an isolated test, down from 3.5 ms and 7.1 ms.
-
-Planned:
-
-| What                                                                                    | Status                                                                                                                               |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Smaller Orbbec SDK frame queues                                                         | Pending; needs cameras to measure                                                                                                    |
-| Event-based hand-off between stages, RVM writing masks directly, CUDA stream priorities | Pending                                                                                                                              |
-| Publishing each access unit on its own, as soon as it is ready                          | Comes with serving                                                                                                                   |
-| Serving: bounded per-client queues with keyframe-aware drops                            | Implemented in `MediaFanout` (2 frame sets per channel, 1 record in flight); not wired. An age bound on the backlog is still planned |
-| Colour path off the CPU (raw colour format, GPU conversion and alignment)               | Pending; worth 8–10 ms plus the CPU alignment                                                                                        |
-| Delay-based rate control (lower the bitrate when the network queues up)                 | Pending                                                                                                                              |
-| OS and deployment tuning (thread pinning, CPU governor, priorities)                     | Pending                                                                                                                              |
+| What                                                                                    | Status                                                                             |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Smaller Orbbec SDK frame queues                                                         | Pending; needs cameras to measure                                                  |
+| Event-based hand-off between stages, RVM writing masks directly, CUDA stream priorities | Pending                                                                            |
+| An age bound on the per-client media backlog                                            | Pending (queues are already bounded: 2 frame sets per channel, 1 record in flight) |
+| Colour path off the CPU (raw colour format, GPU conversion and alignment)               | Pending; worth 8–10 ms plus the CPU alignment                                      |
+| Delay-based rate control (lower the bitrate when the network queues up)                 | Pending                                                                            |
+| OS and deployment tuning (thread pinning, CPU governor, priorities)                     | Pending                                                                            |
 
 The full plan is in `server/docs/development/ROADMAP.md` (Performance).
 
@@ -9668,7 +9538,7 @@ The full plan is in `server/docs/development/ROADMAP.md` (Performance).
 * [Read the telemetry](../telemetry): the latency report and healthy values
 * [Encoding](./encoding): encoder settings and keyframes
 * [Stream layout](../stream-layout): per-camera vs concatenated
-* [Serve to browsers](../serving): the network part; the control plane works, media is not sent yet
+* [Serve to browsers](../serving): the network part
 
 
 # Sensor properties and stream profiles (https://irc-hslu.github.io/orbbecstreamer/docs/server/how-it-works/operator-configuration)
@@ -9772,16 +9642,7 @@ file starts empty.
 
 ### Properties that need a restart [#properties-that-need-a-restart]
 
-A property marked `requiresRestart` is stored, not written. The server
-restarts the whole rig (hardware sync, frame-set batching and the
-concatenated encoder are rig-wide) and the value is applied as the cameras
-start again. The ack is sent when the restart has been accepted; the final
-`server.sensor.config` with `replyTo` completes it. Meanwhile every sensor
-write gets `sensor-busy`. If the restart fails, the stored value is taken
-back, the rig starts again as it was, and the server sends
-`server.error{code: sensor-apply-failed, fatal: false}`. No property of the
-Femto Bolt list needs a restart, so this path is covered by unit tests with a
-fake device only.
+A property marked `requiresRestart` is stored, not written. The server restarts the whole rig and applies the value as the cameras start again. Meanwhile every sensor write gets `sensor-busy`. If the restart fails, the stored value is taken back, the rig starts again as it was, and the server sends `server.error{code: sensor-apply-failed, fatal: false}`. No property of the Femto Bolt list needs a restart.
 
 ## Stream profiles [#stream-profiles]
 
@@ -9838,7 +9699,7 @@ is compatible.
    message. Setting the active profile is an accepted no-op.
 2. The server sends `server.stream.profiles` with `switchState: switching`
    and `pendingProfileId`, to every operator, then the ack. The request is
-   now **accepted**: it completes or reverts whatever happens to the lease or
+   **accepted**: it completes or reverts whatever happens to the lease or
    the session.
 3. The bundles pause (`server.stream.availability{paused: true}`),
    `server.streaming` goes to `starting`, and the capture executor stops the
@@ -9959,7 +9820,14 @@ A protocol 1.0 session receives none of these.
 | `degraded` | The camera's own drops (capture plus batcher) are more than 1 % of the sets expected over the last 30 windows, or 3 or more fall in the last 10 windows, or the offset jitter is above `toleranceUs` |
 | `ok`       | Otherwise                                                                                                                                                                                            |
 
-A Femto Bolt colour sensor runs about 0.25 % slower than its depth sensor, so at 15 fps each camera drops about one slot every 20 to 30 seconds (see [Running the pipeline](../running)). When a camera skips a slot, the batcher also discards the other cameras' sets for that slot. The verdict counts that slot once, on the camera that skipped it (a gap in its own frame counter); the other cameras' discarded sets show in `framesDropped.batcher` but are not held against them, up to the slots the other cameras actually skipped. A camera whose own timestamps leave the tolerance has discards with no skipped slot behind them, and those count in full. The normal rate is 0 or 1 own drops in ten windows and stays `ok`. A burst of 3 in ten seconds, or a sustained rate above 1 %, is `degraded`. The 1 % rule starts once 30 windows exist, so the first 30 seconds are judged by the burst rule alone. A rig with every camera `standalone` (`sync.enabled: false`) is a valid configuration, not a fault.
+A Femto Bolt colour sensor runs about 0.25 % slower than its depth sensor, so at 15 fps each camera drops about one slot every 20 to 30 seconds (see [Running the pipeline](../running)). How the verdict counts that:
+
+* When a camera skips a slot, the batcher also discards the other cameras' sets for that slot.
+* The verdict counts the slot once, on the camera that skipped it (a gap in its own frame counter).
+* The other cameras' discarded sets show in `framesDropped.batcher` but are not held against them, up to the slots those cameras actually skipped.
+* A camera whose own timestamps leave the tolerance has discards with no skipped slot behind them, and those count in full.
+
+The normal rate is 0 or 1 own drops in ten windows and stays `ok`. A burst of 3 in ten seconds, or a sustained rate above 1 %, is `degraded`. The 1 % rule starts once 30 windows exist, so the first 30 seconds are judged by the burst rule alone. A rig with every camera `standalone` (`sync.enabled: false`) is a valid configuration, not a fault.
 
 ## Camera-pose data [#camera-pose-data]
 
@@ -9975,7 +9843,7 @@ The `camera-pose` entry of every `calibration` status (snapshot and `server.cali
 
 ## Preview media [#preview-media]
 
-The wire (change 0030) lets an operator see the cameras before a pose is committed by serving media flagged `preview: true`. This server does not offer preview media yet. It keeps holding media until the camera pose is committed (wire-format §10), and its channel descriptors leave `preview` out, which a client reads as `false`. A client that sends `"preview-media"` in `client.hello.features` is not treated differently.
+Channel descriptors carry `preview`. Preview media is served only during a camera-pose run, to operators; see [Serve to browsers](../serving#network-reports-protocol-12). Otherwise media is held until the camera pose is committed (wire-format §10) and `preview` is `false`.
 
 ## Troubleshooting [#troubleshooting]
 
@@ -10009,9 +9877,9 @@ follows the updates. You also see the state in the server log. The wire form is 
 contract, `protocol/wire-format.md`.
 
 The state machine (`server/src/control/SetupController`) and the session layer
-that carries it to clients (`server/src/session/SessionHub`) are implemented
-and tested. With `serving.enabled: true`, the Go gateway feeds the session layer
-with every browser's control stream; see [What works today](#what-works-today)
+that carries it to clients (`server/src/session/SessionHub`) carry it
+to clients. With `serving.enabled: true`, the Go gateway feeds the session layer
+with every browser's control stream; see [What is available](#what-is-available)
 and [Serve to browsers](../serving).
 
 ## Phases and readiness [#phases-and-readiness]
@@ -10038,14 +9906,14 @@ Rules behind the table:
   media is paused for setup. The log shows `CALIBRATING`.
 * **Media flows only when ready.** Streaming is `streaming` only when media is
   requested, the pose is valid and no calibration is running. `--live`
-  requests media at start, so a valid pose shows `STREAMING` in the log. No
-  bytes leave the server until serving exists.
+  requests media at start, so a valid pose shows `STREAMING` in the log. Bytes
+  leave the server only with serving on.
 * **`starting` first.** After every start (the cameras open, the pose becomes
   valid, a stream-profile switch restarts the rig) `streaming` reads
   `starting` until the encoders have produced access units, then `streaming`
   (protocol 1.1, wire-format §10; see
   [Setup progress](./progress-and-sync#the-starting-phase)).
-* An `error` phase is not modelled yet.
+* There is no `error` phase.
 
 ```text
 startup ─► load + check camera-pose.json
@@ -10167,9 +10035,7 @@ to depth (`streams.alignment: color_to_depth`) and a valid board
 reports `autocalibrate: false`, and refuses every calibration start with
 `calibration-unavailable`.
 
-In both modes a valid pose may be recalibrated by the lease holder. Until
-clients can connect, `true` only changes the phase name in the log; keep it
-`false`. See [Configuration](../configuration#calibration).
+In both modes a valid pose may be recalibrated by the lease holder. See [Configuration](../configuration#calibration).
 
 ## `setup.json` [#setupjson]
 
@@ -10191,7 +10057,7 @@ over the old file, so a reader never sees a half-written file.
 It does not contain camera poses, revisions or the setup phase. Poses are in
 `calibration.camera_pose_path`; the phase is in the log.
 
-## What works today [#what-works-today]
+## What is available [#what-is-available]
 
 | Part                                                                                | Status                                                                                                                                                                                                                                                                                                                            |
 | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -10201,7 +10067,7 @@ It does not contain camera poses, revisions or the setup phase. Poses are in
 | `setup.json`                                                                        | Available                                                                                                                                                                                                                                                                                                                         |
 | Snapshot and updates per client, lease commands, calibration and placement commands | Available over the control stream when `serving.enabled: true`. Camera-pose calibration only. Media follows the setup state: held while not ready, not streaming or paused for setup; a commit that changes the descriptors rotates the media streams at the next keyframe (wire-format §18, see [Serve to browsers](../serving)) |
 | `autocalibrate: true` in practice                                                   | Available with serving enabled: a client holding the lease may start a calibration                                                                                                                                                                                                                                                |
-| Placement persistence                                                               | Implemented: a committed placement is saved before clients see it and restored at start                                                                                                                                                                                                                                           |
+| Placement persistence                                                               | A committed placement is saved before clients see it and restored at start                                                                                                                                                                                                                                                        |
 
 Without `streams.alignment: color_to_depth` the server logs
 `setup state not built: client-facing setup requires streams.alignment=color_to_depth`
@@ -10235,12 +10101,12 @@ For each synchronised set of frames, the server:
 | Part                                                                               | State                                                                                                                                                                                                                  |
 | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Multi-camera capture, hardware sync, timestamp offset tracking                     | Works (tested with 2 × Femto Bolt)                                                                                                                                                                                     |
-| Capture at 15 or 30 fps, stream at 15 or 30 fps                                    | Works; the dev config captures at 30 and streams at 15                                                                                                                                                                 |
+| Capture at 15 or 30 fps, stream at 15 or 30 fps                                    | Works; the dev and installed configs capture at 30 and stream at 15                                                                                                                                                    |
 | Colour-to-depth alignment (Orbbec SDK, CPU)                                        | Works                                                                                                                                                                                                                  |
 | GPU segmentation and depth filtering                                               | Works; the RVM backend needs a TensorRT engine                                                                                                                                                                         |
 | NVENC colour and depth encoding, both [stream layouts](/docs/server/stream-layout) | Works                                                                                                                                                                                                                  |
 | [Depth quantization calibrator](/docs/server/depth-quantization-calibrator)        | Works                                                                                                                                                                                                                  |
-| [Camera pose calibration](/docs/server/camera-calibration)                         | Works on synthetic input; not yet validated with a printed board                                                                                                                                                       |
+| [Camera pose calibration](/docs/server/camera-calibration)                         | Works on synthetic input; hardware validation with a printed board is pending                                                                                                                                          |
 | Debug recording and [terminal telemetry](/docs/server/telemetry)                   | Works                                                                                                                                                                                                                  |
 | WebTransport gateway, session control, core-to-gateway IPC                         | Works behind `serving.enabled` (off by default); tested with native clients on loopback                                                                                                                                |
 | Media streaming to browsers                                                        | Works behind `serving.enabled`: streams open on subscribe and end on unsubscribe. A descriptor-changing commit (camera-pose or depth-quantization revision) rotates the streams at the next keyframe (wire-format §18) |
@@ -10620,7 +10486,7 @@ server builds itself go to `mask.rvm_engine_cache_dir`, not here.
 
 A client fuses several rigs by connecting to one server per rig and laying out each server's per-camera clouds with that server's committed placement (`protocol/wire-format.md` §7, §9, §14, §18). The server side is plain: each instance is an ordinary single-server run. This page covers running two on one machine, for example one camera per instance.
 
-**Version.** Versions up to 0.1.1 cannot run two instances on one machine with real cameras. Enumeration opened every connected camera, so the second instance failed with `camera enumeration failed: uvc_open failed ... Return Code: -6` (the camera is busy) and stayed in `NEEDS_SETUP`, whichever instance started first. From 0.1.2 enumeration reads each camera's serial number from the device list without opening it, and only the camera named by `serial_number` is opened. A busy camera that is not yours no longer matters. If the camera you configured is busy, the instance fails and names its serial number and USB port.
+Enumeration reads each camera's serial number from the device list without opening it, and only the camera named by `serial_number` is opened. A busy camera that is not yours does not matter. If the camera you configured is busy, the instance fails and names its serial number and USB port.
 
 ## What each instance must own [#what-each-instance-must-own]
 
@@ -10663,7 +10529,7 @@ Not yet checked: two real rigs on one machine under load (needs the second rig).
 
 
 The wire contract (`protocol/wire-format.md` §7) says images are rectified on
-the server, with no distortion coefficients on the wire. The server now does
+the server, with no distortion coefficients on the wire. The server does
 this. With `streams.alignment: color_to_depth`, both encoded streams, depth and
 colour, carry rectified images, so a client can unproject with the plain
 pinhole intrinsics (`fx`, `fy`, `cx`, `cy`) it receives.
@@ -10706,7 +10572,7 @@ host synchronisation.
 ## When frames are not rectified [#when-frames-are-not-rectified]
 
 Rectification never stops the server. When it cannot apply, the frames stream
-as the camera made them, which is what earlier versions did, and the server
+as the camera made them, and the server
 logs a warning once:
 
 | Case                                                                                                        | What happens                                                                                                                        |
@@ -10739,17 +10605,16 @@ colour frame with the camera's map before detection, so the pose matches the
 images the server streams. The corner overlay that the setup console draws is
 in the same rectified pixels.
 
-## Recalibrate after upgrading [#recalibrate-after-upgrading]
+## Poses measured without rectification [#poses-measured-without-rectification]
 
-Camera pose files written by earlier versions were measured on images with lens
-distortion in them. They still load and the server keeps using the saved poses,
-but it logs one warning:
+A pose file measured on images with lens distortion still loads and the server
+keeps using the saved poses, but it logs one warning:
 
 ```text
 calibrated before rectification - recalibration recommended
 ```
 
-Run [camera pose calibration](./camera-calibration) again. Each pose write now
+Run [camera pose calibration](./camera-calibration) again. Each pose write
 also writes `camera-pose.json.image-model` next to the file, a small sidecar
 that records whether every camera was rectified (`rectified-v1`) or at least
 one was not (`unrectified`, which logs its own warning). The marker is only on
@@ -11111,7 +10976,9 @@ debug/live/
 
 ### The recording manifest [#the-recording-manifest]
 
-`manifest.json` lets a reader play the raw `.hevc` files without the server. It follows protocol change 0038 in the revision agreed on the branch `client/cr-0038-recording-manifest` (status: proposed; the text on `main` is an older draft, so the format can still change). It is written with the raw `.hevc` output only, not with `locally_decode_gpu_outputs`, and only when the client-facing setup exists (`streams.alignment: color_to_depth`). It holds, as of the recording start:
+`manifest.json` lets a reader play the raw `.hevc` files without the server. It follows protocol change 0038 (status: proposed, so the format can still change).
+
+The manifest is written with the raw `.hevc` output only, not with `locally_decode_gpu_outputs`, and only when the client-facing setup exists (`streams.alignment: color_to_depth`). It holds, as of the recording start:
 
 * server identity (`serverId`, `serverName`), `streamLayout` (`per-camera` or `concatenated`) and `frameRate` (the stream rate);
 * `startCaptureTimeUs`, the capture time of frame set 0 (the first frame set the recorder was offered) in server monotonic microseconds;
@@ -11119,15 +10986,30 @@ debug/live/
 * `bundles`: for each bundle the camera ids, tiles, the relative paths of its colour and depth files, and its `segments`;
 * `recording`: `state` and `droppedFrameSets`.
 
-**Frame set index.** The recorder numbers the frame sets it is offered 0, 1, 2, and so on, before its queue, one per batch. A frame set the queue drops still uses its number; frame sets that were never streamed (capture-rate decimation) do not. The number is the same in every bundle, so it is how a reader lines the bundles up. It is not derived from timestamps.
+**Frame set index.**
 
-**Segments.** Each bundle writes its colour and depth files independently. A file starts at the bundle's first frame set whose colour and depth are both IDR, and a `segment` records `firstFrameSetIndex` and, once closed, `accessUnits`. After a gap in a bundle (a dropped frame set, or a frame set without that bundle) the bundle discards frame sets until its own next IDR and starts a new segment. It does not wait for the other bundles, and the server never forces a keyframe for the recording. The frame sets a bundle discarded are the holes between its segments.
+* The recorder numbers the frame sets it is offered 0, 1, 2, and so on, one per batch, before its queue.
+* A frame set the queue drops keeps its number. Frame sets never streamed (capture-rate decimation) have none.
+* The number is the same in every bundle, so a reader lines the bundles up by it. It is not derived from timestamps.
 
-**Lifecycle.** The server writes the manifest when the recording starts, `in-progress`, with every bundle listed and empty `segments`, so a crash still leaves a manifest. It rewrites it each time a bundle starts a segment (the previous segment gets its `accessUnits`, the new one is open), before the new segment's first access unit is appended, so access units after a gap are never counted in the previous segment. At a clean shutdown it writes `complete`, with every segment closed, after flushing the `.hevc` files to disk. Each write goes to a temporary file in the same folder, is flushed and renamed over `manifest.json`, and the folder is flushed too, so a reader never sees half a manifest. A bundle that never reached an IDR has nothing to play: at a clean shutdown the server leaves it out of the final manifest, deletes its empty files and logs it. If no bundle reached an IDR, or the recorder failed, the manifest stays `in-progress`.
+**Segments.**
 
-Because a recording can only start at an IDR, `debug_recording.record_gpu_outputs` is refused with `encoding.gop_length: 0`. A bundle waits up to one `gop_length` for its next IDR; after two GOPs without one the log warns (at most once per two GOPs and bundle).
+* Each bundle writes its colour and depth files independently.
+* A file starts at the bundle's first frame set whose colour and depth are both IDR. A `segment` records `firstFrameSetIndex` and, once closed, `accessUnits`.
+* After a gap in a bundle (a dropped frame set, or a frame set without that bundle) the bundle discards frame sets until its own next IDR and starts a new segment. It does not wait for the other bundles, and the server never forces a keyframe for the recording.
+* The frame sets a bundle discarded are the holes between its segments.
 
-A recording that starts before the setup state exists waits for it; those frame sets are not recorded. If the setup state never appears, no `manifest.json` is written and the log says so. A `manifest.json` left by an earlier run is removed when the server starts recording. A camera `id` is also refused when `<id>/gpu-output-color.hevc` is longer than 255 bytes; the other cameras still record.
+**Lifecycle.**
+
+* At recording start the server writes the manifest as `in-progress`, with every bundle listed and empty `segments`, so a crash still leaves a manifest.
+* Each time a bundle starts a segment, the server rewrites it before the new segment's first access unit is appended: the previous segment gets its `accessUnits`, the new one is open.
+* At a clean shutdown it flushes the `.hevc` files and writes `complete`, with every segment closed.
+* Each write goes to a temporary file in the same folder, is flushed and renamed over `manifest.json`, so a reader never sees half a manifest.
+* A bundle that never reached an IDR has nothing to play. At a clean shutdown it is left out of the final manifest, its empty files are deleted and the log says so. If no bundle reached an IDR, or the recorder failed, the manifest stays `in-progress`.
+
+A recording can only start at an IDR, so `debug_recording.record_gpu_outputs` is refused with `encoding.gop_length: 0`. A bundle waits up to one `gop_length` for its next IDR. After two GOPs without one the log warns.
+
+A recording that starts before the setup state exists waits for it, and those frame sets are not recorded. If the setup state never appears, no `manifest.json` is written and the log says so.
 
 ## Stop the server [#stop-the-server]
 
@@ -11141,7 +11023,12 @@ A recording that starts before the setup state exists waits for it; those frame 
 
 Expected last line: `[info] live stop requested; pipeline stopped cleanly`.
 
-If a worker thread or a camera fails, the cameras stop the same way. Without a setup plane (`streams.alignment` other than `color_to_depth`) the server then logs `orbbec-streamer failed: <reason>` and exits with code 1. With one, it stays up with `capture` set to `failed` and the reason in the log and in `capture.message` (see [Cameras closed and capture start](./serving#cameras-closed-and-capture-start)); it does not retry by itself. A server started with `serving.start_capture_on_launch: false` keeps the cameras closed until a client asks for them, so no camera lines appear in the log before that. `Ctrl+C` while it still waits for cameras ends it at once with `live stop requested while waiting for cameras; nothing started`.
+If a worker thread or a camera fails, the cameras stop the same way, then:
+
+* Without a setup plane (`streams.alignment` other than `color_to_depth`), the server logs `orbbec-streamer failed: <reason>` and exits with code 1.
+* With one, it stays up with `capture` set to `failed`, the reason in the log and in `capture.message` (see [Cameras closed and capture start](./serving#cameras-closed-and-capture-start)). It does not retry by itself.
+
+A server started with `serving.start_capture_on_launch: false` keeps the cameras closed until a client asks for them, so no camera lines appear in the log before that. `Ctrl+C` while it still waits for cameras ends it at once with `live stop requested while waiting for cameras; nothing started`.
 
 ## Troubleshooting [#troubleshooting]
 
@@ -11175,21 +11062,20 @@ The Orbbec SDK logs to `Log/OrbbecSDK.log.txt` in the working directory; look th
 
 ## Command-line reference [#command-line-reference]
 
-| Flag                                     | Argument    | What it does                                                                                                                                                                                |
-| ---------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--live`                                 | config file | Runs the live pipeline until stopped.                                                                                                                                                       |
-| `--calibrate-camera-pose`                | none        | With `--live`: runs a camera-pose calibration from the local console and saves it.                                                                                                          |
-| `--print-charuco-board`                  | PNG path    | Writes the calibration board as a 300 dpi PNG and exits. Uses the board from `--live <config>` if given. Not combinable with `--calibrate-camera-pose`.                                     |
-| `--cuda-test`                            | none        | Prints the CUDA devices and launches a trivial kernel without checking the launch, so it prints `CUDA smoke test OK` even for a wrong GPU architecture; use `ctest -L unit` to detect that. |
-| `--nvenc-test`                           | none        | Checks the NVENC HEVC features the server needs.                                                                                                                                            |
-| `--compression-test`, `--websocket-test` | none        | Placeholders that print `... smoke test OK` and test nothing.                                                                                                                               |
-| `--orbbec-test`                          | none        | Lists the connected Orbbec devices.                                                                                                                                                         |
-| `--orbbec-capture-test`                  | none        | Captures from all connected cameras through GPU upload and prints frame rates.                                                                                                              |
-| `--orbbec-live-sync-test`                | none        | Checks synchronised capture with a live config.                                                                                                                                             |
-| `--config`                               | config file | Config for `--orbbec-live-sync-test` only. Default `config/dev/live.yaml`.                                                                                                                  |
-| `--warmup-s`, `--duration-s`             | seconds     | Warm-up (`5`) and measurement time (`10`) for `--orbbec-live-sync-test`.                                                                                                                    |
-| `--minimum-rate-ratio`                   | ratio       | Pass threshold: measured batch rate / configured depth fps. Default `0.9`.                                                                                                                  |
-| `-h`, `--help`                           | none        | Prints the flags.                                                                                                                                                                           |
+| Flag                         | Argument    | What it does                                                                                                                                                                                |
+| ---------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--live`                     | config file | Runs the live pipeline until stopped.                                                                                                                                                       |
+| `--calibrate-camera-pose`    | none        | With `--live`: runs a camera-pose calibration from the local console and saves it.                                                                                                          |
+| `--print-charuco-board`      | PNG path    | Writes the calibration board as a 300 dpi PNG and exits. Uses the board from `--live <config>` if given. Not combinable with `--calibrate-camera-pose`.                                     |
+| `--cuda-test`                | none        | Prints the CUDA devices and launches a trivial kernel without checking the launch, so it prints `CUDA smoke test OK` even for a wrong GPU architecture; use `ctest -L unit` to detect that. |
+| `--nvenc-test`               | none        | Checks the NVENC HEVC features the server needs.                                                                                                                                            |
+| `--orbbec-test`              | none        | Lists the connected Orbbec devices.                                                                                                                                                         |
+| `--orbbec-capture-test`      | none        | Captures from all connected cameras through GPU upload and prints frame rates.                                                                                                              |
+| `--orbbec-live-sync-test`    | none        | Checks synchronised capture with a live config.                                                                                                                                             |
+| `--config`                   | config file | Config for `--orbbec-live-sync-test` only. Default `config/dev/live.yaml`.                                                                                                                  |
+| `--warmup-s`, `--duration-s` | seconds     | Warm-up (`5`) and measurement time (`10`) for `--orbbec-live-sync-test`.                                                                                                                    |
+| `--minimum-rate-ratio`       | ratio       | Pass threshold: measured batch rate / configured depth fps. Default `0.9`.                                                                                                                  |
+| `-h`, `--help`               | none        | Prints the flags.                                                                                                                                                                           |
 
 Exit codes: `0` success, `1` run-time error (`orbbec-streamer failed: <reason>`), `2` invalid flag combination, or a CLI11 parse error code (for example `109` for an unknown flag).
 
@@ -11218,9 +11104,9 @@ pixels into code 0, which already means "invalid" (wire format §8).
   `fx × baseline × (1 / z_near − 1 / z_far)`: about 8 pixels for a person at
   1.2 m in front of a wall at 3 m, and shrinking as the person moves back.
 * **Mixed pixels.** The depth of a pixel on a silhouette is often a mixture of
-  the two surfaces ("flying pixel"), or missing. The bilateral filter used to
-  average across the jump and to fill missing depth from the neighbours, which
-  made more mixtures.
+  the two surfaces ("flying pixel"), or missing. A plain bilateral filter
+  averages across the jump and fills missing depth from the neighbours, which
+  makes more mixtures.
 * **Mask overreach.** The soft matte can extend a few pixels past the true
   silhouette, onto the wall.
 
@@ -11253,7 +11139,7 @@ copy so the filter and mapping can be compared with it.
 3. **Bilateral filter.** Flagged pixels are invalid and never contribute to a
    neighbour. A depth range term lowers the weight of neighbours at another
    depth: it is flat within `s = max(bilateral_depth_sigma_mm,
-   bilateral_depth_sigma_ratio × depth)` (sensor noise is smoothed as before)
+   bilateral_depth_sigma_ratio × depth)` (sensor noise is smoothed)
    and Gaussian beyond it. A neighbour above the jump threshold never
    contributes. A pixel without depth stays invalid
    (`bilateral_fill_holes: false`); the filter does not invent depth.
@@ -11284,21 +11170,19 @@ finite number stops start-up with the key's name.
 | `seam_foreground_erode_px`     | integer | `1`     | 0–2               | Foreground pixels removed where the mask edge is a depth jump.                                                                                    |
 | `bilateral_depth_sigma_mm`     | float   | `10`    | ≥ 0               | Fixed part of the range sigma. Both sigmas 0 turns the range term off.                                                                            |
 | `bilateral_depth_sigma_ratio`  | float   | `0.01`  | ≥ 0               | Relative part of the range sigma.                                                                                                                 |
-| `bilateral_fill_holes`         | bool    | `false` |                   | `true` brings back the old behaviour: a pixel without depth takes its neighbours' mean.                                                           |
+| `bilateral_fill_holes`         | bool    | `false` |                   | `true`: a pixel without depth takes its neighbours' mean.                                                                                         |
 | `mask_foreground_threshold`    | integer | `128`   | 0–255             | Foreground when the mask is at least this. Used by the filter, by the passes above and by the depth calibration.                                  |
 
-`bilateral_mask_threshold` is deprecated. It was parsed but never applied
-before 0.1.6: the filter always used 128, whatever the file said (the earlier
-example configurations said 32). The working setting is the new
-`mask_foreground_threshold`. The old key is still read and range-checked
-(0–255) but ignored, and when it is present the server logs one warning at
-start-up. If both are present, `mask_foreground_threshold` is used. An existing
-configuration therefore keeps the effective 128 with no edit; remove the old
-key when convenient. Set `mask_foreground_threshold` below 128 only if you want
-a wider foreground mask, which also widens the overreach the passes have to
-remove.
+`bilateral_mask_threshold` is deprecated and ignored. Use
+`mask_foreground_threshold`.
 
-To get the filter as it was before these passes, set `seam_filter_enabled:
+* The old key is still range-checked (0–255), and the server logs one warning
+  at start-up if it is present.
+* If both keys are present, `mask_foreground_threshold` wins.
+* Set `mask_foreground_threshold` below 128 only for a wider foreground mask.
+  That also widens the overreach the passes have to remove.
+
+To get a plain bilateral filter without the passes, set `seam_filter_enabled:
 false`, `bilateral_depth_sigma_mm: 0`, `bilateral_depth_sigma_ratio: 0` and
 `bilateral_fill_holes: true`.
 
@@ -11334,8 +11218,8 @@ It reports, for the first camera of the configuration (`--camera <id>` picks
 another):
 
 * **Flying (mixed) depth pixels per frame**, in the rectified source depth,
-  after the filter as it was before (BEFORE) and after the passes and the new
-  filter (AFTER). A mixed pixel differs from both neighbours of an opposite
+  after a plain bilateral filter (BEFORE) and after the passes and the
+  seam-aware filter (AFTER). A mixed pixel differs from both neighbours of an opposite
   pair by more than the jump threshold; a clean step edge is not counted.
 * **Valid depth pixels per frame** after each filter, and the share of the
   valid depth the occlusion test and the flying-pixel pass removed.
@@ -11378,25 +11262,63 @@ Browsers will connect over WebTransport, a browser API for low-latency streams o
 
 ## Status [#status]
 
-**Off by default.** With `serving.enabled: true` (see [Configuration](./configuration#serving)), `--live` starts the Go WebTransport gateway, supervises it and serves every browser session: the control stream (`client.hello`, snapshots, pings, the setup lease and calibration commands) and, since CR 0009 is accepted, the media streams of the bundles the session subscribed to.
+Serving is off by default. With `serving.enabled: true` (see [Configuration](./configuration#serving)), `--live` starts the Go WebTransport gateway, supervises it and serves every browser session. That covers the control stream (`client.hello`, snapshots, pings, the setup lease and calibration commands) and the media streams of the bundles the session subscribed to.
 
-**Media flows on subscribe.** A session receives nothing until it subscribes to a bundle, by naming it in `preferredBundleIds` of `client.hello` or by sending `client.subscribe`. The server then opens that bundle's colour and depth streams at the first keyframe it can give the session (it asks the encoder for one when the session joins). `client.unsubscribe` finishes both streams: an `endOfStream` record (flags `0x04`, no payload), then FIN. Subscribing again opens new streams.
+### Media flows on subscribe [#media-flows-on-subscribe]
 
-**A slow client costs the others few keyframes.** When a session falls behind and needs a keyframe to recover, the server asks the encoder for one, at most once per 2 s across all sessions. A session that needs it again soon doubles its own wait (up to 60 s) and meanwhile recovers at the next regular keyframe or when its wait is over and it asks again, so one client that never reads cannot make every viewer decode an extra keyframe every two seconds. A session that then stays out of trouble for 30 s starts from 2 s again. A new subscriber still gets its keyframe at once. Recovery needs regular keyframes as a fallback, so `serving.enabled` is refused with `encoding.gop_length: 0`.
+* A session receives nothing until it subscribes to a bundle, by naming it in `preferredBundleIds` of `client.hello` or by sending `client.subscribe`.
+* The server then opens that bundle's colour and depth streams at the first keyframe it can give the session. It asks the encoder for one when the session joins.
+* `client.unsubscribe` finishes both streams: an `endOfStream` record (flags `0x04`, no payload), then FIN. Subscribing again opens new streams.
 
-**Telemetry.** Every 10 s the server logs, per bundle with subscribers: `sessions`, `queued_max` and `queued_total` (frame sets waiting in the per-session queues), `rotation_pause`, `stale_generation` and `no_generation` (records dropped because of a revision change), `forced_keyframes`, `suppressed` and `rotated`. All counters are cumulative.
+### A slow client costs the others few keyframes [#a-slow-client-costs-the-others-few-keyframes]
 
-**How media streams end.** The same line ends with `closes{eos_fin=.. fin_only=.. stop_sending=.. reset=.. write_error=.. session_closed=..}`, cumulative counters of how each colour or depth stream ended. `eos_fin` is an `endOfStream` record followed by FIN (an unsubscribe, or the old stream of a revision rotation). `fin_only` is FIN alone, when no record was accepted on the stream (CR 0040 A). `stop_sending` is the browser cancelling one stream; the session lives on and the channel reopens at the next keyframe. `write_error` and `session_closed` are streams that died with their session, with no `endOfStream` record: the first when the gateway ended the session after a stream I/O failure (every stream of that session counts, not only the one that failed), the second for any other session end (client left, idle timeout, core close, gateway loss, shutdown). `reset` is reserved for a stream the server itself aborts and stays 0 today. Each close also logs one debug line (visible with debug logging only, so a reconnect storm cannot flood the log), `serving: media <bundle>: stream closed session=<id>:<epoch> channel=<color|depth> stream=<id> reason=<reason>`, once per stream and never per frame. After an unsubscribe a rig check should see `eos_fin` grow by 2 (one per channel) when both channels had a record accepted; a channel with none counts `fin_only` instead. After a browser cancel `stop_sending` grows by 1.
+* When a session falls behind and needs a keyframe, the server asks the encoder for one, at most once per 2 s across all sessions.
+* A session that needs it again soon doubles its own wait (up to 60 s). Meanwhile it recovers at the next regular keyframe or when its wait is over and it asks again.
+* A session that stays out of trouble for 30 s starts from 2 s again. A new subscriber still gets its keyframe at once.
+* Recovery needs regular keyframes as a fallback, so `serving.enabled` is refused with `encoding.gop_length: 0`.
 
-**Pause.** While a bundle is unavailable (the server is not ready or not streaming) or paused for setup (a camera-pose run), the streams stay open and the server sends no records. When the bundle is available again the server asks for one keyframe, and every subscribed session resumes with a keyframe and codec configuration on both channels.
+### Telemetry [#telemetry]
 
-**Revision changes rotate the streams (wire-format §18).** A commit that changes the stream descriptors (a new camera-pose calibration or depth quantization revision, or a different camera set or layout) gives each bundle a new stream header. Placement commits do not: placement is not interpretation-affecting (CR 0040 C), so the descriptors and headers carry no `placementRevision`, and a placement commit rotates nothing and forces no keyframe. For a rotation, every subscribed session sees this, per channel:
+Every 10 s the server logs, per bundle with subscribers:
+
+* `sessions`, `queued_max` and `queued_total` (frame sets waiting in the per-session queues);
+* `rotation_pause`, `stale_generation` and `no_generation` (records dropped because of a revision change);
+* `forced_keyframes`, `suppressed` and `rotated`.
+
+All counters are cumulative. The same line ends with `closes{eos_fin=.. fin_only=.. stop_sending=.. reset=.. write_error=.. session_closed=..}`, which counts how each colour or depth stream ended:
+
+| Counter          | Meaning                                                                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `eos_fin`        | An `endOfStream` record followed by FIN: an unsubscribe, or the old stream of a revision rotation.                                 |
+| `fin_only`       | FIN alone, when no record was accepted on the stream.                                                                              |
+| `stop_sending`   | The browser cancelled one stream. The session lives on and the channel reopens at the next keyframe.                               |
+| `write_error`    | The stream died with its session after the gateway ended the session on a stream I/O failure. Every stream of that session counts. |
+| `session_closed` | The stream died with its session for any other reason (client left, idle timeout, core close, gateway loss, shutdown).             |
+| `reset`          | Reserved for a stream the server itself aborts. Always 0 today.                                                                    |
+
+After an unsubscribe, `eos_fin` grows by 2 (one per channel) when both channels had a record accepted. A channel with none counts `fin_only` instead. After a browser cancel, `stop_sending` grows by 1.
+
+### Pause [#pause]
+
+While a bundle is unavailable (the server is not ready or not streaming) or paused for setup (a camera-pose run), the streams stay open and the server sends no records. When the bundle is available again the server asks for one keyframe, and every subscribed session resumes with a keyframe and codec configuration on both channels.
+
+### Revision changes rotate the streams [#revision-changes-rotate-the-streams]
+
+A commit that changes the stream descriptors gives each bundle a new stream header (wire-format §18). The commits that do this are a new camera-pose calibration, a new depth quantization revision, or a different camera set or layout. Placement commits rotate nothing and force no keyframe, because the descriptors and headers carry no `placementRevision`.
+
+For a rotation, every subscribed session sees this, per channel:
 
 1. On the control stream: `server.metadata.revision-changed` with `invalidatesActiveStreams: true`, then one `server.stream.descriptor` per channel.
-2. The server only opens a new stream after that session's control stream was handed the descriptor of the new revision. A session that reads its control stream slowly waits; its media queue stays bounded and drops as usual.
-3. On the media streams: the old stream ends with an `endOfStream` record (repeating its last record) and FIN, and a new stream starts with the new `media.channel.header`, a keyframe and codec configuration. Both channels of a bundle rotate at the same frame set.
+2. The server opens a new stream only after that session's control stream was handed the new descriptor. A session that reads its control stream slowly waits; its media queue stays bounded and drops as usual.
+3. On the media streams: the old stream ends with an `endOfStream` record (repeating its last record) and FIN. A new stream starts with the new `media.channel.header`, a keyframe and codec configuration. Both channels of a bundle rotate at the same frame set.
 
-The new stream starts at a recovery point. A depth-quantization commit gets one from the encoder, which starts the first frame set with the new table as a keyframe. A pose commit keeps the table, so the server asks the encoder for one keyframe per commit, so every pose commit forces an IDR for every bundle. Until that keyframe, records of the new revision are dropped for the session (counter `dropped_rotation_pause`); frame sets the encoder had already produced with the old table still go out on the old stream first, and no old-stream record has a frame-set number at or above the first of the new stream. Two commits before one keyframe rotate once, to the newest header. A session that stalls through two revisions while older streams still hold unwritten records is closed instead of piling up streams. A session that subscribes during a rotation starts on the new header.
+The new stream starts at a recovery point:
+
+* A depth-quantization commit gets one from the encoder, which starts the first frame set with the new table as a keyframe.
+* Every pose commit forces one IDR for every bundle.
+* Until that keyframe, records of the new revision are dropped for the session (counter `dropped_rotation_pause`). Frame sets the encoder already produced with the old table still go out on the old stream first.
+* Two commits before one keyframe rotate once, to the newest header.
+* A session that subscribes during a rotation starts on the new header.
 
 **The real endpoint** is `https://<listen_address><path>` (`serving.listen_address`, `serving.path`). The development config listens on `0.0.0.0:4443`, so the endpoint is `https://<host>:4443/orbbec`; the packaged config listens on `127.0.0.1:4443`, so it is `https://127.0.0.1:4443/orbbec`. The `127.0.0.1:4433/session` address further down belongs to the throwaway spike only.
 
@@ -11410,7 +11332,6 @@ The new stream starts at a recovery point. A depth-quantization commit gets one 
 | Media fan-out             | `server/src/network/MediaFanout`, `server/src/serving/GatewayServing`                     | Sessions join on subscribe and leave on unsubscribe; hold while unavailable or paused; see [Media fan-out](#media-fan-out)     |
 | How a browser connects    | CR 0024 (proposed, PR #114)                                                               | The server's behaviour today is listed there; it is not yet part of the contract                                               |
 | WebTransport spike        | `server/spike/webtransport`                                                               | Throwaway experiment with synthetic media                                                                                      |
-| `--websocket-test`        |                                                                                           | Placeholder that prints `WebSocket smoke test OK`. WebSocket is not the production transport.                                  |
 
 ### Gateway [#gateway]
 
@@ -11441,40 +11362,78 @@ Protocol 1.1 (wire-format §10, §11, §16, §18; change 0039) lets the server r
 * **`client.capture.stop`.** Needs the `operator` role (`role-required`) and the setup lease (`invalid-lease`), in that order. It stops media for every session: a running calibration is abandoned without a result, every open media stream ends with an `endOfStream` record and FIN, `server.capture.state{closing}` and a `revision-changed` that empties cameras and bundles follow, and the reply comes after `server.capture.state{idle}`. The close completes even when the lease holder leaves meanwhile. A start that arrives while the cameras close reopens them once the close is done.
 * **The open.** One commit announces the cameras and bundles (`server.capture.state{running}`, `server.metadata.revision-changed`, one `server.stream.descriptor` per channel), reassesses the camera-pose calibration against the opened rig, and then answers the pending starts. The persisted pose and placement survive a stop; one active camera gets the identity pose again, as at any start. After a reopen every stream starts with a header, codec configuration and a keyframe, and `frameSetNumber` keeps increasing across the close.
 * **Failure.** A failed open, or a running rig that cannot continue (a camera stopped or went silent), leaves the server up in `failed` with the device's text in `capture.message`. No camera is open then.
-* **Protocol 1.0 clients.** They never receive `capture` or `server.capture.state`. While the cameras are closed their `client.hello` is answered with a fatal `server.error` `capture-not-running`, and the server never starts the cameras because of it. When the cameras close, each such session is closed with the same error before the `revision-changed`.
 
 ### Progress, sync and calibration data [#progress-sync-and-calibration-data]
 
-Protocol 1.1 sessions also get `server.setup.progress` (the engine build, the cameras and the encoders, and the `starting` phase of `streaming`), operator sessions get `server.sync.telemetry` once per second, and the lock owner of a camera-pose run gets the corners, coverage and pair counts in `server.calibration.progress`. All of them are coalesced per session, so a slow client gets the latest state and never delays an acknowledgement. The tasks, the fields and the thresholds are on [Setup progress, sync telemetry and calibration data](./how-it-works/progress-and-sync). Preview media (change 0030) is not offered yet: media stays held until the camera pose is committed.
+Protocol 1.1 sessions also get `server.setup.progress` (the engine build, the cameras and the encoders, and the `starting` phase of `streaming`), operator sessions get `server.sync.telemetry` once per second, and the lock owner of a camera-pose run gets the corners, coverage and pair counts in `server.calibration.progress`. All of them are coalesced per session, so a slow client gets the latest state and never delays an acknowledgement. The tasks, the fields and the thresholds are on [Setup progress, sync telemetry and calibration data](./how-it-works/progress-and-sync). Preview media is not offered yet: media stays held until the camera pose is committed.
 
 ### Roles and lock takeover [#roles-and-lock-takeover]
 
 Protocol 1.1 (wire-format §11, §13) adds two session roles, `viewer` and `operator`. The server announces `min(its minor, the client's minor)` in `server.hello`. The server speaks 1.2 since the network reports below. A client that announces minor 0 gets no minor-1 field or message, and its `role`, `authToken` and `takeover` fields are ignored.
 
 * **Descriptors.** Every channel descriptor a session receives announces the minor of that session's `server.hello` (§16): 1.0 for a minor-0 session, 1.1 for a minor-1 session, 1.2 for a minor-2 session. This covers the descriptors in `server.hello` and `server.snapshot`, `server.stream.descriptor`, and the `media.channel.header` that opens each media stream. The server keeps one serialisation of each header per minor, so choosing one costs nothing per frame.
-* **Grant.** The role is decided once, when `client.hello` arrives, and never changes. A session is an `operator` only if all of these hold: the hello announces minor 1 or later and asks for `role: "operator"` (exactly, case-sensitive); the QUIC peer address was loopback; and the `Origin` the gateway checked equals, byte for byte, one entry of [`serving.console_origins`](./configuration#serving). A loopback session with no `Origin` header (a native tool on the server PC, such as the terminal console) is also granted `operator` when it asks and `serving.allow_missing_origin` is on (change 0048); a session that is not loopback never is. Anything else is a `viewer`, which is also what an empty `console_origins` gives. `authToken` is reserved: it is validated, then discarded, and grants nothing. The server writes one `info` line per session at the hello, `role: session <id> minor <m> requested <operator|viewer|other|none> peer_loopback <bool> origin <origin|none> -> <viewer|operator>`; it never logs `authToken` or a requested role other than `operator` or `viewer`.
-* **Port forwarding.** Anything that forwards remote traffic to a loopback address, such as an SSH tunnel or a reverse proxy on the same PC, makes the peer look like loopback. Do not forward ports to the server unless you want the forwarded users to be able to ask for `operator`; the `Origin` check still applies to them. A forward also carries the no-`Origin` grant, so a deployment that forwards ports must leave `serving.allow_missing_origin` off.
-* **The setup lock.** Only an `operator` can hold it (change 0048). `client.lock.acquire`, with or without `takeover`, from a viewer is refused `role-required` ("the setup lock needs the operator role"). The refusal comes before the command rate budget, spends none, changes nothing and is never fatal. This applies to every client, whatever minor it announced: a minor-0 session is always a viewer, so it can look but not lock. The local console on the server host keeps its rights.
-* **Takeover.** An operator may send `client.lock.acquire` with `takeover: true`. If another session holds the setup lock, that lease ends as if it had expired (a running camera-pose calibration is abandoned without a result) and the operator gets a fresh lease in the same change. The evicted session is told through the ordinary `server.lock.state` and gets no error of its own, and it is not held off from acquiring again. Checks run in this order: hello, role (every acquire), command rate budget, hold-off after a lease reached its maximum lifetime (`rate-limited`), lease. On a free lock or the sender's own lock, `takeover` behaves like a plain acquire.
+* **Grant.** The role is decided once, when `client.hello` arrives, and never changes. A session is an `operator` only if all of these hold:
+
+  * the hello announces minor 1 or later and asks for `role: "operator"` (exactly, case-sensitive);
+  * the QUIC peer address was loopback;
+  * the `Origin` the gateway checked equals, byte for byte, one entry of [`serving.console_origins`](./configuration#serving).
+
+  A loopback session with no `Origin` header (a native tool on the server PC, such as the terminal console) is also granted `operator` when it asks and `serving.allow_missing_origin` is on. A session that is not loopback never is. Anything else is a `viewer`, which is also what an empty `console_origins` gives. `authToken` is reserved: it is validated, then discarded, and grants nothing.
+* **Role log.** The server writes one `info` line per session at the hello: `role: session <id> minor <m> requested <operator|viewer|other|none> peer_loopback <bool> origin <origin|none> -> <viewer|operator>`. It never logs `authToken`.
+* **Port forwarding.** Anything that forwards remote traffic to a loopback address, such as an SSH tunnel or a reverse proxy on the same PC, makes the peer look like loopback. Do not forward ports to the server unless the forwarded users may ask for `operator`. The `Origin` check still applies to them, but a forward also carries the no-`Origin` grant, so leave `serving.allow_missing_origin` off.
+* **The setup lock.** Only an `operator` can hold it. `client.lock.acquire`, with or without `takeover`, from a viewer is refused `role-required`. The refusal comes before the command rate budget, spends none and is never fatal. A minor-0 session is always a viewer, so it can look but not lock. The local console on the server host keeps its rights.
+* **Takeover.** An operator may send `client.lock.acquire` with `takeover: true`.
+  * If another session holds the setup lock, that lease ends as if it had expired (a running camera-pose calibration is abandoned without a result) and the operator gets a fresh lease in the same change.
+  * The evicted session is told through the ordinary `server.lock.state`. It gets no error and is not held off from acquiring again.
+  * On a free lock or the sender's own lock, `takeover` behaves like a plain acquire.
+  * Checks run in this order: hello, role, command rate budget, hold-off after a lease reached its maximum lifetime (`rate-limited`), lease.
 * **Operator replay.** After every `server.hello` and `server.snapshot` sent to an operator, the server sends `server.operator.replay-complete {metadataRevision}`. It carries the current revision and never raises it. Viewers never receive it.
-* **What the role unlocks.** The setup lock, with or without takeover, and `client.calibration.start` for `depth-quantization`, which changes the depth coding of every viewer when it is committed. A viewer's depth start is refused `role-required` ("depth-quantization calibration needs the operator role") before the lease is looked at, in the order role, lease, request rules; it still spends the command budget like any other calibration start. Camera-pose start has no role check of its own: it needs the lease, which a viewer can never hold, so a viewer gets `invalid-lease`. `calibration-requires-operator` stays defined but no wire session reaches it. Placement commits, cancel and commit of a run, heartbeat and release need only the lease, as before; a viewer gets `invalid-lease` for them.
+* **What the role unlocks.** The setup lock, with or without takeover, and `client.calibration.start` for `depth-quantization`, which changes the depth coding of every viewer when it is committed.
+  * A viewer's depth start is refused `role-required` before the lease is looked at. It still spends the command budget.
+  * Camera-pose start has no role check of its own: it needs the lease, which a viewer can never hold, so a viewer gets `invalid-lease`.
+  * Placement commits, cancel and commit of a run, heartbeat and release need only the lease. A viewer gets `invalid-lease` for them.
 
 ### Network reports (protocol 1.2) [#network-reports-protocol-12]
 
 Protocol 1.2 (change 0018) adds passive network sensing. It only measures and reports. It changes no bitrate, budget, encoder setting or scheduling, and it sends no probe traffic.
 
 * **Negotiation.** `server.hello` of a session that announces minor 2 carries `features`, a list of at most 16 strings that may be empty. It lists `network-sensing` only if the client's hello listed it, the announced minor is 2 or later, and the server has it on. A client that lists `network-probe` or `network-probe-c2s` without `network-sensing` gets neither. The two probe features are listed only when [`serving.network_probes`](./configuration#serving) is on. A session at minor 0 or 1 sees nothing new: no `features`, no report, and a `client.network.report` from it is ignored.
-* **`server.network.report`.** One per gateway sample, so about once a second and at most four a second, only to sessions that negotiated the feature. It is mandatory and coalesced like the setup progress: a slow client gets the latest report and the report never delays an acknowledgement. The sequence starts at 0 and rises by 1 for each report written. `intervalMs` is the time since the previous report, 0 for the first. `trigger` is `change` when the gateway forwarded the sample early on a change condition, otherwise `periodic`. The gateway tests the condition every 250 ms against the last report it forwarded, and a condition must hold on two evaluations in a row. The rate rule uses the delivery rate over the last 3 seconds and fires at a change of 25 % or more that is also at least 64 kbit/s, so an idle session that only carries control messages does not send change reports. The round-trip time (25 % and at least 2 ms) and the loss band also count, and so does an estimate that appears or vanishes (the loss ratio exists only while bytes are sent). A change of `confidence` alone does not send a report.
-* **What the numbers are.** The round-trip times come from the QUIC connection that carries the session (`scope: "connection"`); the server does not assume one session per connection. `scope` is an open string: a reader that meets a value it does not know ignores the connection-scope estimates (they read as `null`) and keeps the rest; the message is not invalid. `approxDeliveryRateBps` is bytes sent minus bytes newly declared lost, per second. It counts retransmitted and control bytes and treats unacknowledged bytes as delivered, so it is an approximation and a lower bound, and so is `receivedRateBps`, the client-to-server rate from the received-byte counter. `lossPpm` is the lost share of the bytes sent in the interval and is `null` when nothing was sent. `mediaRateBps` is the application bytes of media records the core handed to the transport for this session (the 40-byte record header and the payload, over every bundle the session is subscribed to), as a rate over the last 5 seconds. It is counted when the report is built, from a counter the fan-outs already keep, so it adds nothing to the per-frame path. `source` is `app`, `basis` `passive`, `lowerBound` `true` (the application offers what it has, which says nothing about the path), and it is `null` until the session has two samples in the window or has no media subscription. `samples` is the number of intervals behind it. It is not split by bundle: `mediaRateByBundle` stays `null`. The congestion window, bytes in flight and ECN marks, the train rate when no c2s train has been timed, and the per-bundle rates are `null`. The probe block reads `disabled` unless [active probes](#active-network-probes-off-by-default) are on and the session negotiated one.
+* **`server.network.report`.** One per gateway sample, about once a second and at most four a second, only to sessions that negotiated the feature. It is mandatory and coalesced like the setup progress: a slow client gets the latest report and the report never delays an acknowledgement.
+  * `sequence` starts at 0 and rises by 1 for each report written.
+  * `intervalMs` is the time since the previous report, 0 for the first.
+  * `trigger` is `change` when the gateway forwarded the sample early on a change condition, otherwise `periodic`.
+* **Change condition.** The gateway tests it every 250 ms against the last report it forwarded, and it must hold on two evaluations in a row.
+  * Rate: the delivery rate over the last 3 seconds changes by 25 % or more and by at least 64 kbit/s. An idle session that only carries control messages sends no change reports.
+  * The round-trip time (25 % and at least 2 ms) and the loss band also count.
+  * So does an estimate that appears or vanishes (the loss ratio exists only while bytes are sent).
+  * A change of `confidence` alone does not send a report.
+* **What the numbers are.** The round-trip times come from the QUIC connection that carries the session (`scope: "connection"`). `scope` is an open string: a reader that meets an unknown value ignores the connection-scope estimates (they read as `null`) and keeps the rest.
+  * `approxDeliveryRateBps` is bytes sent minus bytes newly declared lost, per second. It counts retransmitted and control bytes and treats unacknowledged bytes as delivered, so it is an approximation and a lower bound. `receivedRateBps`, the client-to-server rate from the received-byte counter, is too.
+  * `lossPpm` is the lost share of the bytes sent in the interval, `null` when nothing was sent.
+  * `mediaRateBps` is the application bytes of media records handed to the transport for this session (the 40-byte record header and the payload, over every bundle it subscribes to), as a rate over the last 5 seconds. It adds nothing to the per-frame path.
+  * Its `source` is `app`, `basis` `passive` and `lowerBound` `true`: the application offers what it has, which says nothing about the path. It is `null` until the session has two samples in the window or has no media subscription. `samples` is the number of intervals behind it.
+  * `mediaRateByBundle` stays `null`. So do the congestion window, bytes in flight, ECN marks, and the train rate when no c2s train has been timed.
+  * The probe block reads `disabled` unless [active probes](#active-network-probes-off-by-default) are on and the session negotiated one.
 * **Window and confidence.** Each estimate is the newest sample's value over a window of the last 5 seconds. `samples` is how many of them carry that quantity and `windowMs` the time they span. `confidence` follows the precision rule: `high` for 5 or more samples with IQR / median at most 0.25, `medium` for 3 or more at most 0.5, otherwise `low`. The core receives the samples at 1 Hz, not at the gateway's 4 Hz, so a window holds at most six samples and `high` is reached on the fifth steady one. It describes precision only, never bias.
 * **Staleness.** `statsAgeMs` is how old the sample was when the core received it and never exceeds 2000. A sample older than that is not reported, and it is not added to the window.
-* **`client.network.report`.** A notification: no `requestId` and no reply. A malformed one (unknown field, a value above its bound, an unknown closed value, a fifth hold reason) is `invalid-message` and ends that session. Valid ones are ignored, with one log line a minute for all of them, when the session did not negotiate the feature, when more than 4 a second arrive (burst 4), when `sequence` does not rise, when `intervalMs` is above 60000, or when a counter other than the loss counters goes down. The server keeps the latest accepted report per session (`SessionHub::latest_client_network_report`) for the congestion scheduler of change 0017. `holdProbes` takes effect on arrival. The command rate limits of the setup commands do not apply.
-* **Depth source (`depth-source`, change 0050).** In a session that listed `depth-source` at minor 2 or later, every camera of `server.hello` and `server.snapshot` carries `depthSource`. Every Orbbec camera is `sensor`; a 2D (UVC) camera reports `none` or `estimated` (its `depth_source`). Without the feature the field is not sent.
-* **Preview during a setup run (`setup-run-preview`, change 0042).** While a camera-pose run started on a ready server is collecting, the server is `paused-for-setup` for everyone, and preview media goes to every `operator` session that listed `preview-media` and `setup-run-preview` in its hello (minor 2 or later), and to the operator that holds the setup lock whether or not it listed `setup-run-preview`. Viewers never get preview. Preview needs no lease; starting or cancelling a calibration still does. The server lists `setup-run-preview` when the client lists it and announces minor 2 or later. Entering and leaving the run rotates the preview streams like any descriptor change, and the tile geometry stays the same for the whole run. A client whose server did not list the feature gets preview during a run only if it holds the lock. The live corners overlay of change 0042 (`board-detection`) is implemented but not advertised: the contract lists it only together with `board-set` (change 0043), which the server does not have yet.
-* **`server.network.sessions`.** The operator's view of every session (change 0018 H). Only sessions that hold the `operator` role and negotiated `network-sensing` at minor 2 or later receive it; a viewer never gets another session's numbers or an address. It is mandatory and coalesced, at most once a second (the setup tick calls `SessionHub::publish_network_sessions`, which keeps the 1 s spacing), and it is replayed after `server.setup.progress` and before `server.operator.replay-complete` after every `server.hello` and `server.snapshot`. At most 64 sessions are listed. With more, the recipient's own row comes first, then the other operators, then the viewers, oldest connection first in each group; the message has no field for the total, so the console cannot show how many were left out. Each row has a `sessionRef`, 64 random bits as 16 lowercase hex characters, made when the session opens, never derived from an address, connection id or lease, and not reused in a run. The server-side numbers (round-trip time, delivery rate, loss, received rate) come from the session's latest gateway sample and exist for every session, with or without the feature. The client-side numbers (`burstRateBps`, `queueDelayP95Us`, the client's probe block, `clientReportAgeMs`) come from the latest accepted `client.network.report` and are `null` for a session without the feature or before its first report. `peerScope` is the open string `loopback`, `private` (RFC 1918, IPv6 unique local, IPv4 and IPv6 link-local) or `public`, decided once from the QUIC peer address when the session opens (IPC v5). It is for display only and nothing acts on it. `peerScope` and `scope` are open strings, and a reader that meets an unknown value ignores that estimate instead of rejecting the message.
-* **Counters.** `SessionHub::network_sensing_counters` has per-session counts of built reports, stale samples and the client reports accepted, rate-limited and ignored.
-
-The tests are `network_sensing_unit_tests` (confidence, window, clamps, token bucket, wire bounds), `session_hub_unit_tests` (gate, cadence, field mapping, staleness, rejected reports) and `gateway_serving_tests` (a gateway sample becomes a report on the right session). The sessions view is covered by `session_hub_unit_tests` (operator-only and minor gating, replay order, 1 s cadence, the 64-session cap and its order, field mapping) and `network_sensing_unit_tests` (wire bounds, open strings, row mapping).
+* **`client.network.report`.** A notification: no `requestId` and no reply. The command rate limits of the setup commands do not apply.
+  * A malformed one (unknown field, a value above its bound, an unknown closed value, a fifth hold reason) is `invalid-message` and ends that session.
+  * A valid one is ignored, with one log line a minute for all of them, when the session did not negotiate the feature, when more than 4 a second arrive (burst 4), when `sequence` does not rise, when `intervalMs` is above 60000, or when a counter other than the loss counters goes down.
+  * The server keeps the latest accepted report per session. `holdProbes` takes effect on arrival.
+* **Depth source (`depth-source`).** In a session that listed `depth-source` at minor 2 or later, every camera of `server.hello` and `server.snapshot` carries `depthSource`. Every Orbbec camera is `sensor`; a 2D (UVC) camera reports `none` or `estimated` (its `depth_source`). Without the feature the field is not sent.
+* **Preview during a setup run (`setup-run-preview`).** While a camera-pose run started on a ready server is collecting, the server is `paused-for-setup` for everyone.
+  * Preview media goes to every `operator` session that listed `preview-media` and `setup-run-preview` in its hello (minor 2 or later).
+  * It also goes to the operator that holds the setup lock, whether or not it listed `setup-run-preview`. Viewers never get preview.
+  * Preview needs no lease; starting or cancelling a calibration still does.
+  * Entering and leaving the run rotates the preview streams like any descriptor change. The tile geometry stays the same for the whole run.
+  * The live corners overlay (`board-detection`) is implemented but not advertised: the contract lists it only together with `board-set`, which the server does not have yet.
+* **`server.network.sessions`.** The operator's view of every session. Only sessions that hold the `operator` role and negotiated `network-sensing` at minor 2 or later receive it. A viewer never gets another session's numbers or an address.
+  * It is mandatory and coalesced, at most once a second, and replayed after `server.setup.progress` and before `server.operator.replay-complete` after every `server.hello` and `server.snapshot`.
+  * At most 64 sessions are listed. With more, the recipient's own row comes first, then the other operators, then the viewers, oldest connection first in each group. The message has no field for the total.
+  * Each row has a `sessionRef`: 64 random bits as 16 lowercase hex characters, made when the session opens and never derived from an address, connection id or lease.
+  * The server-side numbers (round-trip time, delivery rate, loss, received rate) exist for every session, with or without the feature.
+  * The client-side numbers (`burstRateBps`, `queueDelayP95Us`, the client's probe block, `clientReportAgeMs`) come from the latest accepted `client.network.report` and are `null` before its first report or without the feature.
+  * `peerScope` is the open string `loopback`, `private` (RFC 1918, IPv6 unique local, link-local) or `public`, decided once from the QUIC peer address. It is for display only. A reader that meets an unknown `peerScope` or `scope` ignores that estimate.
 
 ### Media fan-out [#media-fan-out]
 
@@ -11504,19 +11463,16 @@ The C++ core and the gateway talk over one `SOCK_SEQPACKET` Unix socket. Encoded
 
 #### Network statistics from the gateway [#network-statistics-from-the-gateway]
 
-Version 5 of the IPC moves the estimate windows into the gateway (change 0018 S3, amendment A1): every forwarded sample also carries the estimates over the last 5 s of the gateway's 4 Hz sub-samples (delivery rate, loss, received rate, and the four round-trip times), each with its sub-sample count and its spread (IQR over median), so the server grades confidence from 4 Hz sub-samples instead of 1 Hz samples. Version 4 added one gateway-to-core message, `ConnStats`: a sample of one session's QUIC connection statistics. It feeds the network reports and the congestion scheduling that come later (CR 0018 and CR 0017). It is not a browser message and changes nothing on the wire to the client.
-
-* **Cadence.** The gateway samples each session at 4 Hz and forwards one when the session opens, then once per second, and earlier when the delivery rate, the round-trip time or the loss band changes on two samples in a row (never above 4 Hz). An early sample is flagged, so the report built from it says `change`. A sample carries the smoothed, latest and minimum round-trip time and its deviation (microseconds), the cumulative bytes and packets sent, received and lost, and two derived values for the last interval: an approximate delivery rate and a loss ratio (absent when nothing was sent in the interval). Both are approximations. The sent count includes retransmissions and the lost count can go down, so negative changes are counted as 0. Neither is goodput.
+* **Cadence.** The gateway samples each session at 4 Hz and forwards one when the session opens, then once per second, and earlier when the delivery rate, the round-trip time or the loss band changes on two samples in a row (never above 4 Hz). An early sample is flagged, so the report built from it says `change`.
+  A sample carries the smoothed, latest and minimum round-trip time and its deviation (microseconds), the cumulative bytes and packets sent, received and lost, and two derived values for the last interval: an approximate delivery rate and a loss ratio (absent when nothing was sent in the interval). Both are approximations. The sent count includes retransmissions and the lost count can go down, so negative changes are counted as 0. Neither is goodput.
 * **Absent for now.** The congestion window, bytes in flight and ECN marks are not sent: quic-go does not expose them without a tracer. The cost of a counter-only tracer is measured (see [Active network probes](#active-network-probes-off-by-default)) and is not negligible, so these fields stay `null`.
 * **No effect on media.** The send never waits: if the IPC socket is full the sample is dropped, not queued, and the next one is newer. Stats never wait behind media credit, so the age of the latest sample stays under 2 s (a test checks it under media load).
 * **Age.** The gateway stamps each sample with its monotonic clock, the same clock the server reads, so the server knows the exact age of the latest sample of every session. Beyond 2 s a sample counts as stale.
 * **Counters.** `GatewayTransportStats` has `conn_stats_received` and `sessions_with_fresh_stats`; the gateway counts `ConnStatsSent`, `ConnStatsChanges` and `ConnStatsDropped`. Nothing is logged per sample.
 
-Tests: `gateway_ipc_contract_tests`, `gateway_ipc_fuzz_tests`, `gateway_transport_tests`, `gateway_process_tests`, `gateway_serving_tests`, `gateway_go_tests` (`go test -race`) and `gateway_loopback_integration_tests` (the server, the real gateway and native WebTransport clients on 127.0.0.1). The Go tests are skipped when Go is missing; see [Build and test](./build#test-targets-and-labels).
-
 #### Active network probes (off by default) [#active-network-probes-off-by-default]
 
-`serving.network_probes: true` turns on active probes (change 0018 S3). With it off, which is the default, behaviour is exactly that of passive sensing: no probe feature is offered, the gateway cancels every client-opened unidirectional stream as before, and no probe thread runs. A session probes only if the key is on, it negotiated `network-sensing` at minor 2 or later, and it listed the probe feature of that direction in its hello.
+`serving.network_probes: true` turns on active probes (change 0018 S3). With it off, which is the default, behaviour is exactly that of passive sensing: no probe feature is offered, the gateway cancels every client-opened unidirectional stream, and no probe thread runs. A session probes only if the key is on, it negotiated `network-sensing` at minor 2 or later, and it listed the probe feature of that direction in its hello.
 
 * **Server to client (`network-probe`).** The server asks the gateway (IPC `OpenProbeStream`) for a short-lived unidirectional stream per train: a `network.probe.header` frame, 16 to 64 KiB of zeros, FIN. Sizing: `clamp(burst rate x frame interval / 4, 16 KiB, min(64 KiB, cwnd))`, 16 KiB without a rate estimate, the initial window (40 KiB) without a sampled cwnd, rounded down to 1 KiB. A probe starts only when the client's last two reports have no confident `burstRateBps`.
 * **Pacing.** A train starts only in a gap between access units of that session: its media queue empty and nothing in flight or recovering; at least max(2 ms, SRTT / 2) after the last credit returned (credit means buffered in the QUIC stack, not acknowledged); at least 3/4 of a frame interval left before the next access unit; not right after a keyframe, not within max(2 frame intervals, 3 SRTT) of one, and not in the interval before the next expected keyframe. The decision uses counters the fan-out already keeps and runs on its own thread, so a probe costs the encode thread nothing. Probes are the only thing that waits for a gap; media never waits for a probe.
@@ -11524,10 +11480,6 @@ Tests: `gateway_ipc_contract_tests`, `gateway_ipc_fuzz_tests`, `gateway_transpor
 * **Budget.** Probe bytes to a session in any rolling 60 s are at most 5 % of the media bytes sent to it in that time; probe episodes run at most 3 s per rolling 60 s; an episode is at most 4 trains in at most 1 s, followed by 20 s of cooldown. At most one server-to-client episode runs at a time per server process, across all sessions and network interfaces; a blocked session shows `server-busy` and starts 0 to 2 s after the server is free. A train's dispersion is a lower bound (the congestion window and round-trip time limit it, quic-go runs CUBIC only), and so is every estimate that contains one.
 * **Client to server (`network-probe-c2s`).** The gateway accepts a client's unidirectional stream only for a session whose gate the server opened (IPC `SessionProbes`, sent after the hello), and enforces the caps by counting bytes before the server sees anything: one open stream, 30 s between streams, none in the first 30 s, at most 32768 payload bytes after a header frame of at most 1024 bytes (the stream is reset when it passes the cap), 2 s per stream. It times each read with `CLOCK_MONOTONIC` and sends the server one `ProbeTrainSummary`; the server checks the header, applies the dispersion validity rule (at least 4 reads, first read at most 25 %, no gap above 8 ms) and reports the result as `c2s.trainRateBps` (basis `active`, lower bound). A header that is malformed or fails its schema ends that session with a protocol error; an advisory failure (short, long, reset, too few reads) only discards the sample.
 * **Counters and logs.** `GatewayServing::probe_stats` has episodes, trains, bytes asked and failures; the gateway counts accepted, refused, over-cap, timed-out and bad-framing client streams (`ProbeC2S*`). Refusals log at most once a minute.
-* **Cost of the optional tracer.** The congestion window, bytes in flight and ECN fields of the report need quic-go's per-packet tracer. A counter-only tracer was measured on loopback at about 2-camera rates (4 streams, 46 Mbit/s, 30 fps, 20 s, 3 runs): 2.9 % of one core against 2.6 % without, and 23 000 allocations a second against 5 400. The allocation rate more than quadruples (quic-go boxes every event), so the tracer is not wired in and the three fields stay `null`.
-* **Evidence before the default changes.** The default stays off until two-host runs under a shaped link (`tc tbf`, optional netem delay and loss) have measured probe accuracy and cost. `server/tools/network-j/` holds the scripts: `shape-egress.sh` shapes one named interface, `run-profiles.sh` runs the server with probes off and on for each profile while a remote `loopback-client` (`--network-reports=FILE` keeps every `server.network.report`) is connected, and `analyze.py` compares the estimates with the configured rate and prints a pass, fail or no-data verdict per criterion of the change. Its README has the procedure.
-
-Tests: `probe_scheduler_unit_tests` (every gate, hold and cap on a manual clock), `media_fanout_unit_tests` (the activity view), `gateway_transport_tests` and `gateway_ipc_contract_tests` (the IPC), `session_hub_unit_tests` (negotiation, inputs, state changes, c2s trains), `gateway_serving_tests` (switch off changes nothing; gate, summaries and fatal headers with it on), the Go tests (the c2s caps counted in the gateway before the server sees a byte), and `gateway_loopback_integration_tests` (probes on with media to two healthy clients and a stalled one: no frame set lost to a full queue on the healthy sessions, stats age under 2 s).
 
 ## Turn on serving [#turn-on-serving]
 
@@ -11735,13 +11687,14 @@ The Debian package's `orbbec-tls` tool keeps the certificates in `/etc/orbbec-st
 * The gateway resolves each symlink once per load and reads `cert.pem` and `key.pem` from the folder it resolved, so a rotation between the two reads cannot pair a certificate with the wrong key. A symlink that points outside the TLS folder, or into `private/`, is refused. The gateway never opens `private/`, where the CA key is kept.
 * Keys must not be readable by group or others (`orbbec-tls --key-owner` writes them with mode 600).
 * The server starts without the files (`orbbec-tls` postpones setup until the clock is synchronised). Until they appear, the gateway logs `certificates not ready`, refuses TLS handshakes, and looks for the files again every 10 s.
-* `SIGHUP` reloads the certificates. Send it to the server (`systemctl reload orbbec-streamer`, or `kill -HUP <pid>`): the server forwards it to the gateway, logs `SIGHUP forwarded to the gateway` once, and keeps running. A gateway that is still starting would be killed by an early SIGHUP, so the server waits: it logs that the reload is deferred and sends one SIGHUP (however many arrived) right after the gateway's handshake. Without a running gateway it logs that it ignored the signal. The server never exits on `SIGHUP`, so a certificate renewal doesn't need a restart. The certificates, the Host check and the `connect-src` list all follow the reload. Open sessions keep the certificate they started with. If a certificate fails to load, the previous one stays in use and the error is logged.
+* `SIGHUP` reloads the certificates. Send it to the server (`systemctl reload orbbec-streamer`, or `kill -HUP <pid>`): the server forwards it to the gateway, logs `SIGHUP forwarded to the gateway` once, and keeps running. If the gateway is still starting, the server defers the reload and sends one SIGHUP right after the gateway's handshake. Without a running gateway it logs that it ignored the signal. The server never exits on `SIGHUP`, so a certificate renewal doesn't need a restart.
+  * The certificates, the Host check and the `connect-src` list all follow the reload. Open sessions keep the certificate they started with. If a certificate fails to load, the previous one stays in use and the error is logged.
 
 ### LAN viewers [#lan-viewers]
 
 By default the gateway offers the `https` leaf to any non-loopback connection. Set `serving.lan_viewers: true` (needs `tls_directory`) to serve remote browsers on the LAN deliberately, on the same UDP port as the loopback viewer:
 
-* WebTransport always presents `wt-current`, pinned by hash: Chrome refuses a QUIC certificate that chains to a locally installed root, even a trusted one (`TLS handshake failure`, `is_issued_by_known_root=false`). A loopback address or the name `localhost` gets it as before. A LAN handshake gets it when the server name or the address the client connected to is one of the `https` leaf's names or addresses; anything else fails the handshake. The LAN page's discovery document carries the `wt-current` and `wt-next` hashes, so the viewer pins them.
+* WebTransport always presents `wt-current`, pinned by hash: Chrome refuses a QUIC certificate that chains to a locally installed root, even a trusted one (`TLS handshake failure`, `is_issued_by_known_root=false`). A loopback address or the name `localhost` gets it. A LAN handshake gets it when the server name or the address the client connected to is one of the `https` leaf's names or addresses; anything else fails the handshake. The LAN page's discovery document carries the `wt-current` and `wt-next` hashes, so the viewer pins them.
 * Trusting the local CA (`public/orbbec-ca.crt`) is needed only for the HTTPS page on `page_listen_address`, not for WebTransport.
 * The browser origins `https://<name>[:port]` of the leaf's names and addresses are accepted in addition to `allowed_origins`. Loopback names and wildcards are left out. The port is `lan_page_port`, else the port of `page_listen_address`, else 443 (no port in the origin).
 * These origins never get the operator role: only `console_origins` do, and they stay loopback-only. A LAN viewer can look at the rig but cannot take the setup lock; see [a viewer cannot take the setup lock](#a-viewer-cannot-take-the-setup-lock).
@@ -11778,7 +11731,7 @@ With `serving.crash_directory` set, the gateway creates that folder (mode 0750) 
 
 ### A viewer cannot take the setup lock [#a-viewer-cannot-take-the-setup-lock]
 
-`client.lock.acquire` is refused with `role-required` ("the setup lock needs the operator role"), and a depth-quantization calibration start likewise. This is intended since change 0048: only an `operator` session can hold the lock, so a browser on the LAN cannot block the real operator or change the depth coding. Check the `role:` line the server logs for the session (`peer_loopback`, `origin`, `-> viewer`):
+`client.lock.acquire` is refused with `role-required` ("the setup lock needs the operator role"), and a depth-quantization calibration start likewise. This is intended: only an `operator` session can hold the lock, so a browser on the LAN cannot block the real operator or change the depth coding. Check the `role:` line the server logs for the session (`peer_loopback`, `origin`, `-> viewer`):
 
 | Log says                               | Fix                                                                                                                                                                                              |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -11808,9 +11761,8 @@ The parser also accepts `concatenated` and `joint` for `concatenated_batch`,
 and `separate` for `per_camera`. The development config
 `server/config/dev/live.yaml` uses `concatenated_batch`.
 
-The layout already shapes the encoder output, the debug recordings, `setup.json`
-and the stream descriptors in the setup state; serving is not available yet.
-What each layout means for a client is defined in `protocol/wire-format.md`
+The layout shapes the encoder output, the debug recordings, `setup.json`
+and the stream descriptors in the setup state. What each layout means for a client is defined in `protocol/wire-format.md`
 §5.
 
 Both layouts carry rectified images when `streams.alignment` is
@@ -11891,8 +11843,8 @@ GPUs, which allows 12 tiles of 640 pixels. Browser decoders may accept less.
 **Keyframes.** A keyframe, or IDR frame, is a frame a decoder can start
 from without earlier frames. Every stream starts with an IDR frame and
 repeats one every `encoding.gop_length` frames (60 frames is 4 s at a
-15 fps stream rate; `0` disables the period). The encoder can also force a keyframe on request, which serving
-will use when a client joins or after it drops data for a slow client. Forced
+15 fps stream rate; `0` disables the period). The encoder can also force a keyframe on request, which serving uses
+when a client joins or after it drops data for a slow client. Forced
 keyframes for one bundle are at least
 250 ms apart. Within a bundle, colour and depth are always keyframes on the
 same frame set.
@@ -11936,8 +11888,7 @@ After the cameras start, `debug/live/setup.json` contains
 `debug/live/<camera id>/` in per-camera mode. Each output directory also gets
 a `gpu-output-layout.json` that describes the surface and its tiles, and the
 debug folder gets a `manifest.json` that names every file and the segments
-in it (protocol change 0038, proposed; agreed revision on the branch
-`client/cr-0038-recording-manifest`). See [Debug recording output](./running#debug-recording-output).
+in it (protocol change 0038, proposed). See [Debug recording output](./running#debug-recording-output).
 
 ## Encoded bitstreams [#encoded-bitstreams]
 
@@ -12015,7 +11966,7 @@ While `--live` runs, the server prints its health to the terminal: rates, drops 
 | `pipeline latency, last 5 s`                                           | Every 5 s                                                  | Per-stage latency percentiles             |
 | `SESSION SUMMARY`, `pipeline latency, whole session`, totals           | Once, at shutdown                                          | Totals and whole-run latency              |
 
-There is no telemetry config section and no metrics endpoint. Per-client network metrics exist in the media fan-out library but are not wired; see [Serve to browsers](./serving).
+There is no telemetry config section and no metrics endpoint. With serving on, the server also logs per-bundle fan-out counters every 10 s; see [Serve to browsers](./serving#telemetry).
 
 ## Check a run in four steps [#check-a-run-in-four-steps]
 
@@ -12164,7 +12115,7 @@ How to read it:
 | `side_path`                                                  | processing done → encode enqueued                        | Hand-off to the encoder, plus picking preview buffers (no copy). Microseconds. |
 | `encode_queue`                                               | encode enqueued → encoder took it                        | Encode queue.                                                                  |
 | `encode_color`, `encode_bundle`                              | encoder took it → colour / depth access unit out         | Colour and depth are encoded in parallel, so the two are close.                |
-| `handoff`                                                    | depth out → bundle handed to its consumer                | Bundle assembly. The consumer is the debug recorder today.                     |
+| `handoff`                                                    | depth out → bundle handed to its consumer                | Bundle assembly. The consumer is the debug recorder or the media fan-out.      |
 | `sdk->handoff`                                               | last camera's SDK delivery → hand-off                    | **The part the server code controls.**                                         |
 | `capture->handoff`                                           | latest capture timestamp → hand-off                      | End to end inside the server, including the cameras.                           |
 
@@ -12214,18 +12165,18 @@ The last lines before `pipeline stopped cleanly` are totals (format shown with c
 * `stale` frame sets had no partner from every camera within the tolerance; a growing count is a sync problem. `max skew` is the largest timestamp spread inside a batch; `max tracked camera offset` is the largest offset the batcher learned (see [Offset tracking](./how-it-works/capture-and-sync#offset-tracking)).
 * The second `frame batcher` line and the per-camera lines count rare events; all should stay 0 in a healthy run:
 
-| Counter                                 | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `offset re-acquisitions`                | 8 frame sets in a row matched nothing, so a camera's tracked offset was set again from its measured error (for example after an SDK clock refit).                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `ambiguous`                             | The error was too large to re-acquire safely (a neighbouring frame could match). No batch forms and the server stops with `no batch for N ms`.                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `frame-index mismatches refused`        | Device frame counters disagree and the timestamps cannot vouch for the pairing: frames from different trigger slots. Never sent on; stops the server.                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `frame-index re-learns`                 | The counter difference changed while the timestamps still paired correctly (a lost trigger, a wrap). Learned first after 30 identical batches.                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `timeline re-anchors`                   | Every camera's clock stepped back together; later capture timestamps are corrected so they keep going forward.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `invalid timestamp`, `align failed`     | Frame sets without a valid capture timestamp, or whose alignment returned nothing. A capture timestamp is also invalid when it is later than the time the host received the frame: the SDK stamps one or two frame sets that way while it synchronises the camera clock at start-up, so 1 or 2 per camera is normal. The check allows 50 ms; both stamps are system-clock based, so a wall-clock step backwards of more than 50 ms (an NTP correction, a manual change) can drop frames as `invalid timestamp` until the SDK refits its global timestamp. |
-| `backwards timestamp`, `timestamp jump` | Frame sets not later than the camera's previous one, or more than 15 frame intervals after it.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `timestamp re-anchors`                  | A camera's timestamps stepped and 3 frame sets in a row agreed, so the new timeline was accepted.                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Counter                                 | Meaning                                                                                                                                                                                                                                                                                                              |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `offset re-acquisitions`                | 8 frame sets in a row matched nothing, so a camera's tracked offset was set again from its measured error (for example after an SDK clock refit).                                                                                                                                                                    |
+| `ambiguous`                             | The error was too large to re-acquire safely (a neighbouring frame could match). No batch forms and the server stops with `no batch for N ms`.                                                                                                                                                                       |
+| `frame-index mismatches refused`        | Device frame counters disagree and the timestamps cannot vouch for the pairing: frames from different trigger slots. Never sent on; stops the server.                                                                                                                                                                |
+| `frame-index re-learns`                 | The counter difference changed while the timestamps still paired correctly (a lost trigger, a wrap). Learned first after 30 identical batches.                                                                                                                                                                       |
+| `timeline re-anchors`                   | Every camera's clock stepped back together; later capture timestamps are corrected so they keep going forward.                                                                                                                                                                                                       |
+| `invalid timestamp`, `align failed`     | Frame sets without a valid capture timestamp, or whose alignment returned nothing. A capture timestamp is also invalid when it is later than the time the host received the frame: the SDK stamps one or two frame sets that way while it synchronises the camera clock at start-up, so 1 or 2 per camera is normal. |
+| `backwards timestamp`, `timestamp jump` | Frame sets not later than the camera's previous one, or more than 15 frame intervals after it.                                                                                                                                                                                                                       |
+| `timestamp re-anchors`                  | A camera's timestamps stepped and 3 frame sets in a row agreed, so the new timeline was accepted.                                                                                                                                                                                                                    |
 
-* `keyframes` counts on-demand requests and the IDRs they forced. Nothing requests keyframes until serving exists, so both stay 0.
+* `keyframes` counts on-demand requests and the IDRs they forced. They come from the media fan-out, so both stay 0 without serving.
 
 ## What good looks like [#what-good-looks-like]
 
@@ -12244,7 +12195,7 @@ Reference baseline of 2026-09-26 (`server/docs/architecture/latency-review/basel
 | `sdk->handoff`                               | 5.4–7.7 ms   | 11.5–12.3 ms |
 | `capture->handoff`                           | 155–159 ms   | 168–172 ms   |
 
-At capture 30 / stream 15 (the dev config; same rig, 3-minute runs) the camera side halves: `capture->color_rx` about 67 ms and `capture->handoff` 73.4 ms p50 / 83.9 ms p99, with `arrival_skew` p99 at 7.5 ms.
+At capture 30 / stream 15 (the dev and installed configs; same rig, 3-minute runs) the camera side halves: `capture->color_rx` about 67 ms and `capture->handoff` 73.4 ms p50 / 83.9 ms p99, with `arrival_skew` p99 at 7.5 ms.
 
 Also healthy: every row at its expected rate, all `dropped` counters at 0, both cameras at the same `frame_sets/s`, and no stale frame sets after start-up. Debug recording does not change these numbers. RVM adds to `processing` and was not part of the baseline.
 
