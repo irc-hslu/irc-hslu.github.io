@@ -12,8 +12,6 @@ A plain USB webcam can join a rig as its own server. It shows either as a
 flat picture of the whole image (`none`) or as a point cloud whose depth a
 model estimates from the colour image (`estimated`).
 
-Webcams are available from the next release; see [Changelog](/docs/changelog).
-
 <Steps>
   <Step>
     ## Run a server on the webcam machine [#run-a-server-on-the-webcam-machine]

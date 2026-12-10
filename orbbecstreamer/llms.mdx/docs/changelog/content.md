@@ -9,7 +9,7 @@ know. Before you downgrade, delete the keys the older version doesn't know
 (each section lists them). The server and the gateway are replaced
 together: never copy either binary between versions.
 
-## Unreleased (next release) [#unreleased-next-release]
+## v0.1.8 (2026-12-09) [#v018-2026-12-09]
 
 * **Webcams (2D cameras):** a USB webcam can be a server's camera
   (`vendor: "uvc"`, always the only camera of its server). It streams a flat
@@ -29,7 +29,7 @@ together: never copy either binary between versions.
   camera, such as a webcam, into the shared world.
 * **LAN viewers work in Chrome without the flag:** remote viewers get the
   hash-pinned WebTransport certificate, so the `--origin-to-force-quic-on`
-  workaround is no longer needed.
+  workaround is no longer needed (not yet tried from a second machine).
 * **Default server id** is `orbbec-streamer@<host>` (or `@<host>:<port>` off
   the default port), so two servers on one host no longer collide.
 * **Fixes:** the gateway retries a failed certificate reload; a failed

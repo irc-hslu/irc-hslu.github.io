@@ -65,18 +65,18 @@ Nothing is built from source. To build from source instead, see
   <Step>
     ## Install the package [#install-the-package]
 
-    Download `orbbec-streamer_0.1.7-1_amd64.deb` from the
-    [v0.1.7 release](https://github.com/irc-hslu/orbbecstreamer/releases/tag/v0.1.7),
+    Download `orbbec-streamer_0.1.8-1_amd64.deb` from the
+    [v0.1.8 release](https://github.com/irc-hslu/orbbecstreamer/releases/tag/v0.1.8),
     with `SHA256SUMS`, or from the release link you were given. In the download
     folder, check the file, then install it:
 
     ```bash
     sha256sum --check --ignore-missing SHA256SUMS
-    sudo apt install ./orbbec-streamer_0.1.7-1_amd64.deb
+    sudo apt install ./orbbec-streamer_0.1.8-1_amd64.deb
     ```
 
-    `sha256sum` must print `orbbec-streamer_0.1.7-1_amd64.deb: OK`. The
-    release lists its SHA-256 as `c7b6723a998727b0e13931f9154c2a81ae82e0a82373854a38dcb6f9020dea03`.
+    `sha256sum` must print `orbbec-streamer_0.1.8-1_amd64.deb: OK`. The
+    release lists its SHA-256 as `be7352cf6392e3a1102c2f503f019beb2244224629cd46d0d306aa348d97cbe9`.
     The release page is in a private repository; there is no public download yet.
 
     The install:
@@ -250,7 +250,7 @@ Install the newer package the same way:
 sudo apt install ./orbbec-streamer_<version>_amd64.deb
 ```
 
-Replace `<version>` with the new file's version, for example `0.1.7-1`.
+Replace `<version>` with the new file's version, for example `0.1.8-1`.
 
 * Certificates, engine cache and calibration are kept.
 * If you edited `live.yaml` or `tls.conf` and the package changes it too,
@@ -320,24 +320,16 @@ server PC. In short:
    `https://<server-LAN-IP>:8443`. The certificate must cover that name or
    address; `sudo /usr/lib/orbbec-streamer/tls/orbbec-tls status` lists them.
 
-{/* Remove this callout and its Troubleshooting row in the release where LAN
-    viewers get certificate hashes like the server PC (server PR #498). */}
+Viewers on other computers connect without browser flags. This has not
+been tried from a second machine yet. If connecting stays at `Opening
+handshake failed`, close every window of the browser on the viewer and start
+it with this flag (on Windows, press Win+R and paste the line). Use the
+server PC's LAN address in both places, not the host name; for Edge, use
+`msedge.exe`:
 
-<Callout type="warn">
-  Chrome and Edge refuse the video connection (port 4443) when its certificate
-  comes from the installation's own certificate authority, even after you
-  trust it. The page on port 8443 loads, but connecting stays at `Opening
-  handshake failed`. Chrome needs this flag: close every window of the browser
-  on the viewer, then start it with the flag (on Windows, press Win+R and paste
-  the line). Replace both `<server-LAN-IP>` with the server PC's LAN address,
-  and use that same address in the browser, not the host name:
-
-  ```text
-  chrome.exe --origin-to-force-quic-on=<server-LAN-IP>:4443 https://<server-LAN-IP>:8443
-  ```
-
-  For Edge, use `msedge.exe` instead of `chrome.exe`.
-</Callout>
+```text
+chrome.exe --origin-to-force-quic-on=<server-LAN-IP>:4443 https://<server-LAN-IP>:8443
+```
 
 The Operator Console isn't served to other computers
 (`https://<server-hostname>.local:8443/operator` answers `404`).
@@ -392,7 +384,7 @@ collect.
 | The log shows `error while loading shared libraries: libcuda.so.1`                                                                                        | The NVIDIA driver is missing. Install it and reboot.                                                                                                                                                                                                                                                                                                                                                                                      |
 | The Femto Bolt doesn't start; the log shows depth engine error 204                                                                                        | The service can't use the GPU's render node. If `id orbbec-streamer` lacks `render`, run `sudo adduser orbbec-streamer render` and `sudo systemctl restart orbbec-streamer`. If that doesn't help, run `sudo systemctl edit orbbec-streamer`, add `[Service]`, `DeviceAllow=` and `DevicePolicy=auto` (the empty `DeviceAllow=` is needed), save and restart. This turns off the device allow-list, so remove it once the cause is found. |
 | The page at `http://127.0.0.1:8080` loads, but nothing connects                                                                                           | The server isn't running (a kept `live.yaml` with `start_capture_on_launch: true` leaves it stopped after an upgrade). Run `sudo systemctl start orbbec-streamer`. The first start may still be building the engine; check `journalctl -u orbbec-streamer -f`. If it connects but shows **Cameras closed**, select **Start cameras**.                                                                                                     |
-| A LAN viewer's page loads, but connecting stays at `Opening handshake failed`                                                                             | Start the browser with the flag in [Remote viewers on the LAN](#remote-viewers-on-the-lan).                                                                                                                                                                                                                                                                                                                                               |
+| A LAN viewer's page loads, but connecting stays at `Opening handshake failed`                                                                             | Start the browser with the workaround flag in [Remote viewers on the LAN](#remote-viewers-on-the-lan).                                                                                                                                                                                                                                                                                                                                    |
 | Several cameras: the page shows the server needs setup and no point cloud                                                                                 | The camera poses aren't calibrated. See [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses) or [Camera pose calibration](/docs/server/camera-calibration).                                                                                                                                                                                                                                                            |
 | Several cameras: the server stops after about 10 s with `no batch for 10005 ms …`, or refuses to start with `sync.enabled=false allows only one camera …` | Sync is off. See [More than one camera](#more-than-one-camera).                                                                                                                                                                                                                                                                                                                                                                           |
 | The install printed `certificate setup postponed: the clock is not synchronised yet; …`                                                                   | The first certificates need a synchronised clock. Check `timedatectl` shows `System clock synchronized: yes` (`sudo timedatectl set-ntp true`), then run `sudo systemctl start orbbec-tls-renew.service`. Until then no browser can connect.                                                                                                                                                                                              |

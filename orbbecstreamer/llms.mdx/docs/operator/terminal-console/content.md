@@ -203,7 +203,7 @@ In `--demo-calibration`, press `l`, then `d`. After about 10 seconds the run is 
 
 | Option                            | Meaning                                                                                                                      |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `--version`                       | Print the version, for example `orbbec-console 0.1.7`                                                                        |
+| `--version`                       | Print the version, for example `orbbec-console 0.1.8`                                                                        |
 | `--server https://host:port/path` | Connect to this address instead of the one the package publishes                                                             |
 | `--cert-hash <hash>`              | Trust this SHA-256 certificate hash instead of the published ones: 64 hex characters, in either case, with or without colons |
 
