@@ -30,6 +30,10 @@ All values are in milliseconds.
 
 A stage is left out of the report until it has a sample. For example, `network` has no samples until the clock-sync offset is known. The window is the last 512 samples per stage and channel.
 
+### Server send delay [#server-send-delay]
+
+When the server offers the `send-delay` feature, every media record says how long the server held it between capture and writing its first header byte into the stream (`sendDelayUs`, microseconds, server clock; 0 means not measured). The client reads it per bundle through `bundleStats().sendDelayUs`: `{ median, last }` over the last 1 s of records of both channels, or `null` without the feature. It splits `network` into the server's part (capture to send) and the rest (send queue, network, browser receive): rest = `network` - `sendDelayUs`. The study log records it per bundle in every 1 Hz sample.
+
 ## Run the latency check page [#run-the-latency-check-page]
 
 You need `client/reference/hevc-web/` with `gpu-output-color.hevc`, `gpu-output-depth.hevc` and, optionally, `public/hevcsetup.json`.
