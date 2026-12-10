@@ -2,7 +2,7 @@
 
 
 
-The client keeps the quality of a server's calibration beside the calibration state and exports it for the Operator Console from one React-free module, `client/src/app/calibrationQualityApi.ts`. It follows change 0045 (wire format §11 and §13, feature `calibration-quality`). Everything is diagnostic: the figures never change how media is read.
+The client keeps the quality of a server's calibration beside the calibration state and exports it for the Operator Console from one React-free module, `client/src/app/calibrationQualityApi.ts`. It follows wire format §11 and §13, feature `calibration-quality`. Everything is diagnostic: the figures never change how media is read.
 
 ## Turn it on [#turn-it-on]
 

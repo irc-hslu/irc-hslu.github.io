@@ -78,16 +78,7 @@ The full report is under **report JSON** at the bottom right, and in `window.__l
 * `entries[].latency.stages[]`, where each stage has `stage`, `channel`, `count`, `p50`, `p90`, `p99` and `max`;
 * `errors`, `notes` and `verdict`.
 
-`done` means every server uploaded pairs, there were no errors, and every server has `present` samples. The recorded run is in `client/docs/development/latency-audit.md` §9.2: headless Chromium, WebGL2 on SwiftShader, `seconds=8`, timer resolution 0.005 ms. Its p50 values:
-
-| Stage       | p50              |
-| ----------- | ---------------- |
-| `transport` | 0.015 ms         |
-| `queue`     | 0.005 ms or less |
-| `depthRead` | 0.10 ms          |
-| `upload`    | 3.17 ms          |
-| `draw`      | 30.5 ms          |
-| `present`   | 67.7 ms          |
+`done` means every server uploaded pairs, there were no errors, and every server has `present` samples.
 
 ### Which stages mean something on this page [#which-stages-mean-something-on-this-page]
 
@@ -155,16 +146,7 @@ Each steady block shows:
 * JS-visible copies per frame set;
 * `exact-code failures`, which must be 0.
 
-Results on the current code, 2026-09-28:
-
-| Line                    | 640×576      | 1920×576     |
-| ----------------------- | ------------ | ------------ |
-| client-added total, p50 | about 0.5 ms | about 0.8 ms |
-| copies per frame set    | 19.3 KiB     | 61.5 KiB     |
-
-* With `--byob`, copies are 0.0 KiB.
-* The rotation line shows a first upload about 1.2 ms after a new stream, and about 12 ms after a reconnect. It shows 2 `isConfigSupported` calls.
-* Absolute times depend on the machine.
+Absolute times depend on the machine. With `--byob`, copies per frame set are 0.0 KiB.
 
 ### Compare against another commit [#compare-against-another-commit]
 
@@ -177,13 +159,7 @@ ln -s "$PWD/client/node_modules" ../bench-before/client/node_modules
 git worktree remove ../bench-before
 ```
 
-The output labels each block with the other tree’s path. Against `43ad3cd`, on the same machine as the results above:
-
-|                         | 640×576      | 1920×576     |
-| ----------------------- | ------------ | ------------ |
-| client-added total, p50 | about 3.1 ms | about 9.1 ms |
-
-The rotation line showed about 20 ms and 24 `isConfigSupported` calls.
+The output labels each block with the other tree’s path.
 
 The other tree must have the same module layout (`src/connections/transport.ts`, `src/media/decoding/decodingSink.ts`, `src/rendering/renderFeed.ts`, and so on). See `client/scripts/bench/README.md`.
 

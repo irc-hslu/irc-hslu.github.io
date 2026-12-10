@@ -33,10 +33,10 @@ node real-image/check.mjs http://127.0.0.1:8080                    # the package
 The script's Chrome starts with an empty profile each run, so the dev page has no saved server, and a plain `npm run dev` offers no transport discovery. To check a live server, start the dev client on the server PC so that it takes discovery from the packaged page server, and allow its origin on the server:
 
 1. In `/etc/orbbec-streamer/live.yaml`, add `http://localhost:5173` to `serving.allowed_origins`, then `sudo systemctl restart orbbec-streamer`.
-2. In the `client` folder: `ORBBEC_DISCOVERY_FROM=http://127.0.0.1:8080 npm run dev`. The dev page now adds the server as the packaged page does, with its certificate hashes. Only a loopback address is accepted.
+2. In the `client` folder: `ORBBEC_DISCOVERY_FROM=http://127.0.0.1:8080 npm run dev`. The dev page adds the server as the packaged page does, with its certificate hashes. Only a loopback address is accepted.
 3. In `client/scripts/qa`: `node real-image/check.mjs http://localhost:5173/`, plus `--cast` and `--expect-plane` to suit the scene.
 
-The packaged page is a production build, which strips the readback hook, so the script can only screenshot it: it reports a WARN for the missing checks, tells a missing server (FAIL) from a blank 3D view, and doesn't measure anything else.
+The packaged page is a production build, which strips the readback hook, so the script can only screenshot it. It reports a WARN for the missing checks and tells a missing server (FAIL) from a blank 3D view.
 
 The exit code is 1 when any row is FAIL, and 3 when every camera is dark (see `--allow-dark`).
 
@@ -59,7 +59,7 @@ Rows are named `<camera>/<check>`. A scene counts as **dark** when the mean luma
 | `alignment`       | Edge overlap score: the share of depth edges (a jump of more than 50 mm or 3 %) with a colour edge within 2 px; black colour (the curved borders of an undistorted picture) is left out                                                                         | 0.5 or more and clearly above chance             | 0.3 to 0.5, under 150 depth edges, or barely above chance                                                     | under 0.3, or the score at a shift of more than 3 px or a flip is 0.15 higher |
 | `screenshots`     | The 3D view from the default camera and from the framed view                                                                                                                                                                                                    | taken                                            |                                                                                                               |                                                                               |
 
-The planar versus browser-copy comparison uses the same source twice, so the scene is static or loops; the mean of several frames per run is compared, not single frames. The row `path` says whether the forced copy run really left the planar path.
+The planar versus browser-copy comparison uses the same source twice, so the scene must be static or loop. The row `path` says whether the forced copy run really left the planar path.
 
 `readBundle` needs the WebGPU engine, while the 3D screenshots come from the WebGL2 engine (`?engine=webgl2`), so a full run opens the page with both engines. A headless Chrome captures a WebGPU canvas as blank white. The colour and depth tile pictures are written beside them: depth uses the tile views' colours (black invalid, blue below range, red above, a grey ramp from near to far).
 

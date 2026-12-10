@@ -55,7 +55,13 @@ The view has no switches for colour only, depth only or the foreground mask. The
 
 ### When the tab is in the background [#when-the-tab-is-in-the-background]
 
-After the client's tab has been hidden for 10 s, the client stops receiving and decoding streams, recordings included. Connections and a held setup lock stay up: the client renews the lock from a timer that the browser doesn't slow down in background tabs, as long as the browser keeps the tab running. While it holds a setup lock, the client also holds a Web Lock, which keeps Chrome from freezing the tab (for example with Energy Saver, or when a background tab uses a lot of CPU). Chrome can still discard the tab when the computer runs low on memory, and other browsers may freeze it anyway: a discarded or frozen tab stops renewing, and the lock runs out 15 s later. While a headset (WebXR) session runs, streams never pause.
+After the client's tab has been hidden for 10 s, the client stops receiving and decoding streams, recordings included. Connections and a held setup lock stay up. While a headset (WebXR) session runs, streams never pause.
+
+To keep a setup lock alive in a hidden tab:
+
+* The client renews the lock from a timer that the browser doesn't slow down in background tabs, as long as the browser keeps the tab running.
+* While it holds a setup lock, the client also holds a Web Lock, which keeps Chrome from freezing the tab (for example with Energy Saver, or when a background tab uses a lot of CPU).
+* Chrome can still discard the tab when the computer runs low on memory, and other browsers may freeze it anyway. A discarded or frozen tab stops renewing, and the lock runs out 15 s later.
 
 Once the server has accepted the pause, each point cloud leaves the 3D view, so a frozen picture is never shown as live. When you come back, streams restart at once and each bundle's cloud returns at the server's next keyframe: usually well under a second, at most one keyframe interval. A recording continues from where it would be in real time, not from where it paused. Bundles you turned off, or that the client can't show, stay off.
 
@@ -74,7 +80,7 @@ Blending works with WebGPU and, on most graphics cards, with WebGL2. With WebGL2
 * **Border band.** A dot whose centre is just outside the view is dropped whole, so a band up to half a dot wide at the edge of the view can differ: 1 pixel at the default 2-pixel dots.
 * **No scene depth.** As with WebGPU, the blended cloud doesn't hide the grid or the placement handles behind it. Plain WebGL2 dots do.
 
-In a headset (WebXR), the nearest dot always wins for now.
+In a headset (WebXR), the nearest dot always wins.
 
 The following pictures don’t come from the main client. They show the renderer on a developer test page, with test data from two cameras whose colours are tinted red and blue so that their overlap stands out. Without blending, the overlap is a noise of red and blue dots:
 

@@ -31,7 +31,10 @@ Every server and recording gets a card under **Servers**. A server whose cameras
    * **RTT**: the shortest round trip to the server
    * **Pairs**: colour and depth frames decoded this connection
    * **Dropped**: pairs decoded but not drawn. Records the client discarded before decoding them are not counted here; they show in Details.
-   * Under the strip, only when the server and the client measure the network together (network sensing, protocol 1.2): one line such as `At least 47 Mbit/s · RTT 1.9 ms · medium confidence`. The rate is how fast the server reaches this client; **at least** means the true rate may be higher, because the video doesn’t fill the link. The RTT here is smoothed, so it can differ from the strip’s shortest **RTT**. **low confidence** means the samples disagree; treat the numbers as rough. The line is absent until the first measurement.
+   * Under the strip, only when the server and the client measure the network together (network sensing, protocol 1.2): one line such as `At least 47 Mbit/s · RTT 1.9 ms · medium confidence`. It is absent until the first measurement.
+     * The rate is how fast the server reaches this client; **at least** means the true rate may be higher, because the video doesn’t fill the link.
+     * The RTT here is smoothed, so it can differ from the strip’s shortest **RTT**.
+     * **low confidence** means the samples disagree; treat the numbers as rough.
 7. **Buttons**: see [What each button does](#what-each-button-does).
 8. **Details**: folded. See [Details](#details).
 
@@ -121,7 +124,10 @@ A spinner and a few words appear under the title while the card waits for someth
 * **The card says `Cameras closed` and shows no video**: select **Start cameras**. If the button is off and says the lock is held, ask the holder to release it. The server refuses to start a calibration while its cameras are off, so start them before you set up.
 * **`Camera start failed`**: read the reason on the card, check the cable and power of the camera it names, then select **Start cameras** again.
 * **A server older than this client shows no `Cameras closed` chip**: its cameras are always open. **Start cameras** is off with `this server does not report its cameras`.
-* **The card says Viewer and Set up is off** (`needs the operator role (open on the server machine)`): setup and placement need the operator role. The server gives it only to a page opened on the server machine from the console address in the server’s configuration. On any other machine the card's role line reads **Role: Viewer · setup and placement need the operator role (open on the server machine)**, and **Set up**, **Acquire lock** and **Edit** are off. On the server machine it reads **Role: Operator**. Viewing, **Start cameras** and **Refresh** still work.
+* **The card says Viewer and Set up is off** (`needs the operator role (open on the server machine)`): setup and placement need the operator role. The server gives it only to a page opened on the server machine from the console address in the server's configuration.
+  * On any other machine the role line reads **Role: Viewer · setup and placement need the operator role (open on the server machine)**, and **Set up**, **Acquire lock** and **Edit** are off.
+  * On the server machine it reads **Role: Operator**.
+  * Viewing, **Start cameras** and **Refresh** still work.
 * **Acquire lock is refused**: its tip names the holder. Ask them to release it, or wait: a lock runs out 15 seconds after its last renewal.
 * **The lock is gone after a reconnect**: a lock never survives a reconnect. Acquire it again.
 * **`Metadata is stale`**: select **Refresh** in the box.

@@ -10,7 +10,12 @@ Each server you add gets its own card in the side panel, and all servers draw th
 
 ## Connect on the server PC [#connect-on-the-server-pc]
 
-The packaged server serves this client itself. The server must be running: after installing, start it with `sudo systemctl start orbbec-streamer`. On the server PC, open `http://127.0.0.1:8080` (or `http://localhost:8080`) in Chrome or Edge. The client asks that page where the server is and which certificate to trust, and adds the server by itself the first time the page loads and no server is listed. A card appears under **Servers**. Select **Remove** to take it away; it stays away after a reload, until you select **Use this server** again.
+The packaged server serves this client itself.
+
+1. Start the server (after installing): `sudo systemctl start orbbec-streamer`.
+2. On the server PC, open `http://127.0.0.1:8080` (or `http://localhost:8080`) in Chrome or Edge.
+
+The client asks that page where the server is and which certificate to trust, and adds the server by itself the first time the page loads and no server is listed. A card appears under **Servers**. Select **Remove** to take it away; it stays away after a reload, until you select **Use this server** again.
 
 The server’s WebTransport gateway starts once a camera is active. If the card shows **Error** at first, start a camera on the server; the client keeps trying. The server only accepts the pages `http://127.0.0.1:8080` and `http://localhost:8080`, so a client opened from another address, such as the development server on port 5173, is refused.
 
@@ -60,7 +65,11 @@ If no point cloud appears, your browser may not be able to decode the video. See
 
 [Read a server card](/docs/client/server-card) explains every part of the card.
 
-If the connection drops, the client reconnects by itself and keeps trying. The wait starts at 1 second and doubles with each failed try, up to 30 seconds; each wait is cut by a random 0 to 50 %, so clients don’t all retry at once. The wait starts over at 1 second only after a connection has stayed up for 10 seconds. The client doesn’t retry after you select **Remove**, after a protocol version mismatch, after a conflict, or, in Chrome and Edge, when the site’s security policy blocks the server.
+If the connection drops, the client reconnects by itself and keeps trying.
+
+* The wait starts at 1 second and doubles with each failed try, up to 30 seconds; each wait is cut by a random 0 to 50 %, so clients don’t all retry at once.
+* The wait starts over at 1 second only after a connection has stayed up for 10 seconds.
+* The client doesn’t retry after you select **Remove**, after a protocol version mismatch, after a conflict, or, in Chrome and Edge, when the site’s security policy blocks the server.
 
 ## Fix connection problems [#fix-connection-problems]
 
@@ -70,7 +79,12 @@ A card whose server has never answered shows `N failed attempts; next retry in X
 * **This page’s address isn’t allowed by the server.** Open the client from the server’s own https address, or `http://127.0.0.1:8080` on the server PC. See [Serve to browsers](/docs/server/serving).
 * **The server isn’t running yet.** Its gateway starts once a camera is active.
 
-A card added by **Use this server** (or by the automatic connect) takes the certificate and allowed address from the server itself, so those two aren’t the cause. After two failed attempts it shows **Server or camera not running** instead: start the server on the server PC with `sudo systemctl start orbbec-streamer`, and make sure a camera is active, because the gateway starts only once a camera is active. The package no longer starts the server when it installs. The card connects by itself once both are running.
+A card added by **Use this server** (or by the automatic connect) takes the certificate and allowed address from the server itself, so those two aren’t the cause. After two failed attempts it shows **Server or camera not running** instead:
+
+* Start the server on the server PC with `sudo systemctl start orbbec-streamer`.
+* Make sure a camera is active, because the gateway starts only once a camera is active.
+
+The card connects by itself once both are running.
 
 The browser doesn’t tell the client which of these it is, so the card can’t say. The hint goes away once the server has answered once; later drops show the plain message below.
 
@@ -101,7 +115,10 @@ These messages appear on the server card:
   * Check that your browser trusts the server’s certificate: add its hash, or use **Use this server**.
   * Check that the server allows this page’s address. The packaged server accepts `http://127.0.0.1:8080` and `http://localhost:8080` only. See [Serve to browsers](/docs/server/serving).
   * A browser without WebTransport fails this way on every try. See [Check your browser](/docs/client/browser-requirements).
-* **`last close: transport error: blocked by this page's Content Security Policy …`**: the site that serves the client doesn’t allow connections to this server’s address (its Content Security Policy `connect-src` doesn’t list it). The browser refuses before it sends anything. In Chrome and Edge the client recognises this and doesn’t retry; other browsers word the refusal differently, so there the card shows a plain `transport error` and the client keeps retrying with backoff. Check the address on the card first. If it’s right, ask whoever deploys the client to add the server’s `https://host:port` to `connect-src`. The policy only changes when the page loads, so reload the page and add the server again. **Reconnect** tries once more, but meets the same policy until you reload.
+* **`last close: transport error: blocked by this page's Content Security Policy …`**: the site that serves the client doesn’t allow connections to this server’s address (its Content Security Policy `connect-src` doesn’t list it). The browser refuses before it sends anything.
+  * Check the address on the card first.
+  * If it’s right, ask whoever deploys the client to add the server’s `https://host:port` to `connect-src`. The policy only changes when the page loads, so reload the page and add the server again. **Reconnect** meets the same policy until you reload.
+  * Chrome and Edge recognise this and don’t retry. Other browsers show a plain `transport error` and keep retrying with backoff.
 * **Server did not answer.** and **`connect timeout`**: the server didn’t finish connecting within 10 seconds. It may be unreachable, or it may not answer. Check the server’s logs.
 * **`Protocol version mismatch; cannot connect.`**: the server uses another major version of the protocol. Update the client or the server. The client doesn’t retry.
 * **`last close: protocol error invalid-transform: …`**, or `invalid-quantization-profile`, `invalid-bundle-descriptor` or `invalid-message`: the server sent data that breaks the protocol, for example a placement that isn’t rigid. The client closes the connection and retries. Check the server’s calibration and placement, and report the text after the code.

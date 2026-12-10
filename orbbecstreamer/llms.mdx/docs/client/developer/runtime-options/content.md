@@ -2,7 +2,7 @@
 
 
 
-A page that embeds the client runtime, such as the Operator Console, starts it with `startAppRuntime(container, options)` from `client/src/app/appRuntime.ts` and adds servers with `model.add(source)`. This page covers two options for that: a control-only runtime, and pinned server certificates.
+A page that embeds the client runtime, such as the Operator Console, starts it with `startAppRuntime(container, options)` from `client/src/app/appRuntime.ts` and adds servers with `model.add(source)`. This page covers the options for that.
 
 ## Start a control-only runtime [#start-a-control-only-runtime]
 
@@ -50,11 +50,17 @@ By default the client subscribes every bundle of a server after the handshake. A
 model.add({ kind: 'webtransport', url: 'https://capture-01.local:4443/orbbec' }, { initialBundleIds: [bundleA] });
 ```
 
-After the hello snapshot the client sends one `client.subscribe` with these bundles only (the contract lets a client subscribe any bundles after the snapshot, §4a); `client.hello` still lists no preferred bundles. Ids the server doesn't have are ignored, and an empty list subscribes nothing. Bundles outside the list, including ones a later snapshot adds, stay unsubscribed until the page calls `connection.subscribe`. `pipeline.notRequestedBundles` lists them. The subset applies again after each reconnect, and hidden-tab suspension pauses and resumes only the bundles that were subscribed. A recording ignores the option: it plays what its hello announces. With `media: 'none'` the option has no effect, because that runtime subscribes nothing.
+After the hello snapshot the client sends one `client.subscribe` with these bundles only (§4a). `client.hello` still lists no preferred bundles.
+
+* Ids the server doesn't have are ignored, and an empty list subscribes nothing.
+* Bundles outside the list, including ones a later snapshot adds, stay unsubscribed until the page calls `connection.subscribe`. `pipeline.notRequestedBundles` lists them.
+* The subset applies again after each reconnect. Hidden-tab suspension pauses and resumes only the bundles that were subscribed.
+* A recording ignores the option: it plays what its hello announces.
+* With `media: 'none'` the option has no effect, because that runtime subscribes nothing.
 
 ## Read the operator state (protocol 1.1) [#read-the-operator-state-protocol-11]
 
-A connection to a server that announces protocol 1.1 keeps the minor-1 operator state in `connection.operatorState` (also on `EntryPipeline.connectionView`). It is separate from `connection.state` on purpose: these messages carry the current `metadataRevision` and never increment it, so they never trigger a resync, and a copy with a lower revision than the held one is ignored.
+A connection to a server that announces protocol 1.1 keeps the minor-1 operator state in `connection.operatorState` (also on `EntryPipeline.connectionView`). It is separate from `connection.state`: these messages never increment `metadataRevision`, so they never trigger a resync, and a copy with a lower revision than the held one is ignored.
 
 | Field           | Meaning                                                                                                                                                     |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -73,9 +79,14 @@ await pipeline.setSensorConfig(cameraId, 'color', [{ propertyId: 'auto-exposure'
 await pipeline.setStreamProfile('nfov-640x576-15');
 ```
 
-Nothing is sent before the matching message arrived in this session: `setSensorConfig` needs the camera's capabilities and `setStreamProfile` needs `server.stream.profiles`, otherwise the result is `unsupported-by-server`. Out-of-bound arguments (not 1..32 changes, an empty property id, a `NaN`) fail `invalid-argument`. The server's refusal passes through as `rejected` with its code (`sensor-out-of-range`, `sensor-busy`, `profile-switch-in-progress` and so on). The ack of `setSensorConfig` follows the `server.sensor.config` it caused; the ack of `setStreamProfile` follows the `switching` broadcast, and the switch ends with `profiles.switchState` back at `idle`.
+Results:
 
-Pass `features: ['preview-media']` to `startAppRuntime` (or a pipeline) to ask for preview media; only the Operator Console's route does. `features` is a minor-1 hello field, so a 1.0 server that rejects the hello gets the one-time 1.0 retry without it. The client does not yet draw preview descriptors differently: it reads `preview` and checks that both channels agree, nothing more.
+* Nothing is sent before the matching message arrived in this session: `setSensorConfig` needs the camera's capabilities and `setStreamProfile` needs `server.stream.profiles`. Otherwise the result is `unsupported-by-server`.
+* Out-of-bound arguments (not 1..32 changes, an empty property id, a `NaN`) fail `invalid-argument`.
+* The server's refusal passes through as `rejected` with its code (`sensor-out-of-range`, `sensor-busy`, `profile-switch-in-progress` and so on).
+* The ack of `setSensorConfig` follows the `server.sensor.config` it caused. The ack of `setStreamProfile` follows the `switching` broadcast, and the switch ends with `profiles.switchState` back at `idle`.
+
+Pass `features: ['preview-media']` to `startAppRuntime` (or a pipeline) to ask for preview media; only the Operator Console's route does. A 1.0 server that rejects the hello gets the one-time 1.0 retry without it. The client reads `preview` and checks that both channels agree; it draws preview descriptors no differently.
 
 ## Read per-bundle stats [#read-per-bundle-stats]
 
@@ -95,9 +106,9 @@ const all = model.pipeline(id)?.allBundleStats();          // ReadonlyMap<Bundle
 | `decodePath`         | How the colour and the depth channel are decoded, and why: `{ colour, depth }`, each a `DecodePathInfo`. See [Read how a channel is decoded](#read-how-a-channel-is-decoded).                                                                                                                                                                                                                                                                                     |
 
 * Before the first frame set of a session, `bundleStats` already returns an object for a bundle the connection has: `fps` is 0 and `lastFrameSetNumber` is `null`. Show "Waiting for frames" while `lastFrameSetNumber` is `null`.
-* Everything counts from the start of the current session. A reconnect, or a bundle removed from the snapshot, starts that bundle over, and `bundleStats` returns `null` for a bundle the connection doesn't have. A control-only runtime returns `null` for every bundle. For a removed entry, `model.pipeline(id)` is already `null`, so `model.pipeline(id)?.bundleStats(bundleId)` gives `undefined`.
-* The stats are plain reads: poll at 1 Hz. The media path writes into preallocated ring buffers and allocates nothing per frame. The window is only sorted when you read.
-* `decodeLatencyMs` needs the latency probe, which is off by default. Turn it on for a runtime with `startAppRuntime(container, { latencyProbe: true })`. Per frame set it costs about a dozen `performance.now()` calls (arrival, receive, submit and output of each channel, pairing, depth read, upload) and writes into preallocated rings, with no allocation. `pipeline.latencyReport()` then returns the [per-stage percentiles](/docs/client/developer/latency). With the option off, no clock is read for the probe and `decodeLatencyMs` stays `null`.
+* Everything counts from the start of the current session. A reconnect, or a bundle removed from the snapshot, starts that bundle over. `bundleStats` returns `null` for a bundle the connection doesn't have, and for every bundle in a control-only runtime.
+* The stats are plain reads: poll at 1 Hz. The media path allocates nothing per frame.
+* `decodeLatencyMs` needs the latency probe, which is off by default. Turn it on for a runtime with `startAppRuntime(container, { latencyProbe: true })`. `pipeline.latencyReport()` then returns the [per-stage percentiles](/docs/client/developer/latency). With the option off, no clock is read for the probe and `decodeLatencyMs` stays `null`.
 * `dispose()` on a `media: 'full'` runtime also releases the GPU: the WebGPU device is destroyed and the WebGL2 context is lost, so a page can mount and dispose runtimes repeatedly without hitting the browser's context limit.
 * `EntryPipeline` does not give out the decoding sink or the render feed. `bundleStats` is the way to see a bundle's counters.
 * `EntryPipeline.connectionView` is the connection without `connect` and `disconnect`; the full `ServerConnection` is not exposed on an entry.
@@ -129,11 +140,17 @@ Use this to show whether a camera's colour and depth are decoded by the browser,
 | `source`               | `run`: measured in this page load. `cache`: read from the stored result.                                                          |
 | `at`                   | When the check ran, in epoch milliseconds (`Date.now()`).                                                                         |
 
-A channel the check finds inexact is decoded by the client's own decoder (FFmpeg's HEVC decoder compiled to WebAssembly, `client/wasm/hevc`). It runs in one module worker per stream, with no `SharedArrayBuffer`. It returns ordinary `VideoFrame`s (`I420` for colour, `I420P10` with LSB-aligned 10-bit samples for depth), so pairing and the depth read are the same as for WebCodecs. The colour upload differs: the client copies the three `I420` planes out of the frame at the same time as the depth codes, writes them to the GPU as one-byte-per-sample textures and converts YUV to RGB on the GPU (WebGPU: one render pass into the colour texture; WebGL2: in the point shader). Handing such a frame to the browser instead (`copyExternalImageToTexture`, `texSubImage2D`) cost several milliseconds of GPU-process or main-thread CPU per frame. On WebGPU this applies to colour frames up to 1 megapixel (every per-camera stream and 2-camera concatenations); larger frames keep the browser copy, which costs the same there. Only BT.709-type colour (a BT.709 or BT.601 matrix, BT.709 or unspecified primaries, an SDR transfer) takes this path; a BT.2020 matrix keeps the browser copy; it matches the browser's conversion within 1 level on smooth content and within 4 at sharp colour edges. The client loads it lazily: the file is fetched with a SHA-384 integrity hash and compiled the first time a channel (or a server's hello) needs it, once per page. Colour and depth decide separately, so one camera can mix a WebCodecs channel with a WASM one.
+A channel the check finds inexact is decoded by the client's own decoder (FFmpeg's HEVC decoder compiled to WebAssembly, `client/wasm/hevc`).
+
+* It runs in one module worker per stream, with no `SharedArrayBuffer`.
+* It returns ordinary `VideoFrame`s (`I420` for colour, `I420P10` with LSB-aligned 10-bit samples for depth), so pairing and the depth read are the same as for WebCodecs.
+* The colour planes are copied out and converted from YUV to RGB on the GPU. This path applies to BT.709-type colour (a BT.709 or BT.601 matrix, BT.709 or unspecified primaries, an SDR transfer), and on WebGPU only to colour frames up to 1 megapixel. Other colour keeps the browser copy.
+* The decoder file is fetched with a SHA-384 integrity hash and compiled the first time a channel (or a server's hello) needs it, once per page.
+* Colour and depth decide separately, so one camera can mix a WebCodecs channel with a WASM one.
 
 A channel is exact when its decoded frames hash-match the reference. Colour: `I420` or `NV12` planes. Depth: a 10-bit format with LSB-aligned samples (for example `I420P10`) and matching planes. An opaque frame (`format` `null`), another format, a decoder error, a timeout (5 s) or any difference means not exact. `isConfigSupported` alone is never taken as proof.
 
-The two channels decide separately. A bundle needs both, so one inexact channel still withholds it.
+A bundle needs both channels, so one inexact channel withholds it.
 
 ```ts
 const stats = model.pipeline(id)?.bundleStats(bundleId);
@@ -142,23 +159,20 @@ if (depth?.path === 'pending') showChip('Checking decoder…');
 else if (depth?.path === 'none') showChip(`Depth not decoded (${depth.reason})`);
 ```
 
-* `decodePath` reports what each channel's decoder actually does. A bundle whose stream is running reports the path that stream's decoder was created on (`webcodecs` or `wasm`); a decoder that is unsupported or has failed reports `none` / `unsupported`; a bundle with no stream yet reports the shared decision. After the shared decision changes, decoders already running keep reporting `webcodecs` (with the newer `probe`, whose `exact` may then be `false`) until they are replaced. The object is the same between reads and changes only when something it reports changes, so you can compare it by reference.
+* `decodePath` reports what each channel's decoder actually does:
+  * a bundle whose stream is running reports the path that stream's decoder was created on (`webcodecs` or `wasm`);
+  * a decoder that is unsupported or has failed reports `none` / `unsupported`;
+  * a bundle with no stream yet reports the shared decision;
+  * the object changes only when something it reports changes, so you can compare it by reference.
 * The hello follows the decision (§16): a channel that is not decoded isn't advertised, so the server's card shows `Setup and control only: this browser lacks HEVC Main10 depth decoding.` (or colour) and no media is requested.
 * The result is stored in `localStorage` for 30 days, per browser (full user agent), GPU, check version, check rules and client build. Without storage (a private window, blocked site data) it works the same and the check runs on every page load. A check that failed with a decoder error or a timeout is not stored.
 * A decoder that fails on one server (a corrupt stream, too many errors) affects only that bundle's channel for the session. It doesn't change the shared decision or the stored result. A built-in decoder that fails is not replaced by WebCodecs: the channel stays on `wasm`, the stream's decoder is replaced up to three times and then the bundle is withheld, as for WebCodecs.
-* A decoder worker that does not start (its script is blocked or missing) also counts as a failed load (its script raises `onerror` before it reports ready; a worker that is merely slow fails only its own stream's decoder). The channels then read `none` / `wasm-load-failed` with the reason in `detail`, and the hello stops advertising them.
+* A decoder worker that does not start (its script is blocked or missing) also counts as a failed load. The channels then read `none` / `wasm-load-failed` with the reason in `detail`, and the hello stops advertising them.
 * The built-in decoder doesn't support streams that reorder frames (B-frames). It checks the SPS of every keyframe: `sps_max_num_reorder_pics` must be 0, and a keyframe whose SPS can't be read is refused too, because the decoder can't match output frames to timestamps otherwise.
-* A failed load of the built-in decoder is reported once per page, as a console warning: `Depth/colour cannot be decoded in this browser: the built-in decoder failed to load (<reason>)`. The server's hello then leaves the channel out, so its card shows `Setup and control only`.
+* A failed load of the built-in decoder is reported once per page as a console warning, and the server's card shows `Setup and control only`.
 * If a decoded depth frame is not 10-bit, or a colour frame is not `I420` or `NV12`, the client drops the stored result and checks again once for that channel. The channel is switched away from WebCodecs (to `wasm` / `runtime-demoted`) only if the new check isn't exact. Frames from the built-in decoder never start this check.
 * Add `?decodeProbe=force` to the page URL to ignore the stored result and check again.
 * The check runs once per page, and every server shares its result.
-
-Measured on 2026-10-10 with Google Chrome 155 on Ubuntu 26.04 and an RTX 4090 (a headed browser):
-
-| Browser flags                                                             | Colour                                                                        | Depth                                                          |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Default                                                                   | `none` / `unsupported`, `format` `null`: the browser doesn't decode HEVC      | `none` / `unsupported`, `format` `null`                        |
-| VA-API (`--enable-features=VaapiOnNvidiaGPUs` with `nvidia-vaapi-driver`) | `none` / `unsupported`, `format` `NV12`: the values differ from the reference | `none` / `unsupported`, `format` `null`: the frames are opaque |
 
 ## Ask for the operator role [#ask-for-the-operator-role]
 
@@ -169,13 +183,18 @@ const control = startAppRuntime(container, { media: 'none', displayName: 'Operat
 const preview = startAppRuntime(previewContainer, { media: 'full', displayName: 'Operator Console preview' }); // no role: a viewer
 ```
 
-* Without `role` (the default) the hello carries no `role` field and every session is a viewer. The client still announces protocol 1.1.
+* Without `role` (the default) the hello carries no `role` field and every session is a viewer.
 * The server decides the role once per session; a reconnect decides again. Read the granted role from `state.role` (`'viewer'`, `'operator'`, or `null` while no session is up). A 1.0 server sends no role, so its sessions read `'viewer'`.
-* `ServerConnectionOptions.authToken` (`string | null`) is reserved: servers ignore it. Nothing sets it yet. The client never logs it, and the constructor refuses a token over 4096 characters or a role over 64.
+* `ServerConnectionOptions.authToken` (`string | null`) is reserved: servers ignore it and nothing sets it. The client never logs it, and the constructor refuses a token over 4096 characters or a role over 64.
 
 ### Read newer servers [#read-newer-servers]
 
-A session whose `server.hello` announces 1.1 reads server messages tolerantly (§16): a message of a type the client doesn't know, and unknown fields of a known message, are ignored. Each kind is logged once per session as a warning; after 16 kinds the rest go unlogged. A known field with an invalid value still fails that one connection with `invalid-message`. A session that announces 1.0 reads as before 1.1: an unknown type fails the connection, and unknown fields are dropped silently. A server announces the lower of its minor and the client's, so a 1.1 server answering the 1.0 retry below announces 1.0. The client also caps the session's minor at what it announced itself: in the 1.0 retry a server announcing 1.1 gets no role, no takeover and no tolerant reader.
+A session whose `server.hello` announces 1.1 reads server messages tolerantly (§16):
+
+* A message of a type the client doesn't know, and unknown fields of a known message, are ignored. Each kind is logged once per session as a warning; after 16 kinds the rest go unlogged.
+* A known field with an invalid value still fails that one connection with `invalid-message`.
+* A session that announces 1.0 is strict: an unknown type fails the connection, and unknown fields are dropped silently.
+* The session's minor is the lower of the server's and the client's announced minors. In the 1.0 retry below, a server announcing 1.1 gets no role, no takeover and no tolerant reader.
 
 ### Connect to a 1.0 server [#connect-to-a-10-server]
 
@@ -184,15 +203,23 @@ A 1.0 server rejects a hello that carries `role` or `authToken` with `invalid-me
 * `state.helloFallback` is `'minor-0'`, and a `hello-fallback` event names the rejected session. `connect()` resolves with the retry's outcome. The rejected session raises no `closed` event, so the state goes from `connecting` to `connected` without an error in between.
 * A second rejection is reported as it is; there is no further retry.
 * Any other code, or a rejection after the hello was accepted, never triggers the retry.
-* It is not sticky: every reconnect starts again with the 1.1 hello.
+* Every reconnect starts again with the 1.1 hello.
 
 ### Take over the setup lock [#take-over-the-setup-lock]
 
 `acquireLock({ takeover: true })` (also on the pipeline) asks to end a lease someone else holds. The server's answer passes through unchanged, for example `role-required` for a viewer or `rate-limited`. On a 1.0 server the request is refused locally as `unsupported-by-server` and nothing is sent. The connection never retries it.
 
-The evicted owner receives the `server.lock.state` that names the new owner, as it arrives. Its connection then emits `lease-lost` with `cause: 'owned-by-other'`. The other causes are `'unlocked'` (the lease expired or reached the 30-minute cap) and `'heartbeat-rejected'`. A heartbeat refused with `rate-limited` is not a loss: the lease is kept and the 5-second cadence stays.
+The evicted owner receives the `server.lock.state` that names the new owner. Its connection then emits `lease-lost` with a `cause`:
 
-Every `server.lock.state` the client applies is also a `lock-state` event. `connection.serverLock` holds the lock as the server last stated it: from the hello or a resync snapshot, then from each applied `server.lock.state`, with the server's own `expiresAtUs` as a `bigint`. It is `null` only while no session is up. Near the cap that value stops advancing. Use it for a remaining-time display; `state.lock` also moves on local heartbeat renewals.
+| `cause`              | Meaning                                         |
+| -------------------- | ----------------------------------------------- |
+| `owned-by-other`     | Someone took over the lease.                    |
+| `unlocked`           | The lease expired or reached the 30-minute cap. |
+| `heartbeat-rejected` | The server refused a heartbeat.                 |
+
+A heartbeat refused with `rate-limited` is not a loss: the lease is kept and the 5-second cadence stays.
+
+Every `server.lock.state` the client applies is also a `lock-state` event. `connection.serverLock` holds the lock as the server last stated it, with the server's own `expiresAtUs` as a `bigint`. It is `null` only while no session is up. Use it for a remaining-time display; `state.lock` also moves on local heartbeat renewals.
 
 An operator session gets `server.operator.replay-complete` after every hello and snapshot, as an `operator-replay-complete` event. Its `metadataRevision` is never an increment. A viewer session drops the message.
 
@@ -220,19 +247,7 @@ Replace the hash with your server certificate’s SHA-256 hash.
 * A source with an invalid hash, for example of the wrong length, fails only that entry. Its `status.sourceIssues` names the hash, and nothing is opened.
 * The hashes are fixed for the entry. After the server rotates to a certificate you didn’t pass, remove the entry and add it again with the new hash.
 * The client doesn’t fetch hashes from anywhere. Your page gets them and passes them in.
-* The **Add server** form in the main client has no hash field yet.
-
-### Check it in a browser [#check-it-in-a-browser]
-
-On 2026-10-05 the client code was checked in headless Chromium 153. It ran against a local WebTransport server with a 13-day ECDSA P-256 certificate made with the `openssl` steps on [Serve to browsers](/docs/server/serving#development-a-pinned-certificate-hash):
-
-| Hashes passed                           | Result                                                                              |
-| --------------------------------------- | ----------------------------------------------------------------------------------- |
-| The certificate’s hash, parsed from hex | connected                                                                           |
-| The same hash, parsed from base64       | connected                                                                           |
-| A wrong hash, then the right one        | connected                                                                           |
-| None                                    | refused: `Opening handshake failed.` (the browser logs `CERTIFICATE_VERIFY_FAILED`) |
-| A wrong hash only                       | refused: `Opening handshake failed.`                                                |
+* The **Add server** form in the main client has no hash field.
 
 ## Discover the server that served the page [#discover-the-server-that-served-the-page]
 
@@ -287,14 +302,16 @@ A `discovered` source that can't be set up at all (the page isn't served by the 
 
 The model that `ready` resolves with has four members for a live preview. All are no-ops without a rendering backend, and none allocates per frame.
 
-| Member                                                                                     | Behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `frameAll(): boolean`                                                                      | Fits the visible cloud into the orbit camera and keeps the viewing direction. The fit comes from the camera rig's view frusta, capped at 3 m depth, not from the points, so it doesn't follow the subject. It always jumps, so reduced motion needs no special case. Returns `false` and changes nothing when no bundle is visible.                                                                                                                                                                                                                                       |
-| `resetView(): void`                                                                        | Restores the default orbit pose. Also a jump.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `pointsDrawn(): number \| null`                                                            | An **estimate** of the points drawn. For each drawn bundle, the client counts the depth codes inside the valid range on a grid of every 4th pixel in both directions, inside the bundle's tiles only, and multiplies by 16. Invalid, below-range and above-range codes aren't counted, so a scene with only background reads `0`. It samples from the depth plane the upload already holds (no extra copy, WebCodecs or the built-in decoder), at most once a second per bundle. `null` before the first sample. Bundles turned off with `setBundleVisible` are excluded. |
-| `setBundleVisible(entryId: ConnectionEntryId, bundleId: BundleId, visible: boolean): void` | Turns one bundle's cloud off or on at once, independent of its subscription. The bundle keeps streaming and uploading, and tile views are unaffected. A bundle you turned off stays off across reconnects and when it leaves and re-enters the scene, until you set it visible or remove the server entry. Its status line reads "ready, hidden". `frameAll` and `pointsDrawn` ignore it.                                                                                                                                                                                 |
+| Member                                                                                     | Behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `frameAll(): boolean`                                                                      | Fits the visible cloud into the orbit camera and keeps the viewing direction. The fit comes from the camera rig's view frusta, capped at 3 m depth, not from the points, so it doesn't follow the subject. It always jumps. Returns `false` and changes nothing when no bundle is visible.                                                                                                                                                                              |
+| `resetView(): void`                                                                        | Restores the default orbit pose. Also a jump.                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `pointsDrawn(): number \| null`                                                            | An **estimate** of the points drawn. For each drawn bundle, the client counts the depth codes inside the valid range on a grid of every 4th pixel in both directions, inside the bundle's tiles only, and multiplies by 16. Invalid, below-range and above-range codes aren't counted, so a scene with only background reads `0`. It samples at most once a second per bundle. `null` before the first sample. Bundles turned off with `setBundleVisible` are excluded. |
+| `setBundleVisible(entryId: ConnectionEntryId, bundleId: BundleId, visible: boolean): void` | Turns one bundle's cloud off or on at once, independent of its subscription. The bundle keeps streaming and uploading, and tile views are unaffected. A bundle you turned off stays off across reconnects and when it leaves and re-enters the scene, until you set it visible or remove the server entry. Its status line reads "ready, hidden". `frameAll` and `pointsDrawn` ignore it.                                                                               |
 
-A bundle whose stream ends leaves the scene: after an accepted `client.unsubscribe`, an unavailable bundle or a bundle removed by a snapshot, its last frame is removed instead of staying frozen. Frames still being decoded when the stream ended are dropped, not shown. Its textures stay, and the next decoded pair makes it appear again. This includes the hidden-tab pause: the cloud goes after the tab has been hidden for 10 seconds and the server has accepted the unsubscribe, never while a WebXR session presents, and it returns after the tab is shown again.
+A bundle whose stream ends leaves the scene instead of staying frozen. That happens after an accepted `client.unsubscribe`, for an unavailable bundle and for a bundle removed by a snapshot. The next decoded pair makes it appear again.
+
+The hidden-tab pause works the same way: the cloud goes after the tab has been hidden for 10 seconds and the server has accepted the unsubscribe, never while a WebXR session presents, and it returns after the tab is shown again.
 
 On-demand rendering draws at most once per animation frame, and only after an upload or camera movement, so the cloud never draws faster than the capture delivers. There is no frame-rate cap to set.
 
@@ -302,9 +319,14 @@ On-demand rendering draws at most once per animation frame, and only after an up
 
 ## Enter VR (experimental, behind a flag) [#enter-vr-experimental-behind-a-flag]
 
-**Experimental.** `startAppRuntime(container, { xr: true })`, or `?xr=1` in the page URL (dev server and packaged build alike), adds an **Enter VR** button next to the side-panel toggle. Without WebXR in the browser there is no button; without VR support it is unavailable, and its tip says why. The flag is off by default; with it off the client creates and loads nothing for VR, and the page, the engine choice and `client.hello` are unchanged.
+**Experimental.** `startAppRuntime(container, { xr: true })`, or `?xr=1` in the page URL (dev server and packaged build alike), adds an **Enter VR** button next to the side-panel toggle.
 
-With the flag on and VR supported, the renderer starts on WebGL2, because the 3D engine presents VR only on WebGL2. In the headset a status pill and a panel (Servers, View, Place, Exit VR) show the same servers as the desktop. Each server row shows its capture-to-display time. A server is **Delayed** above 200 ms and **Stale** after more than 1 s without a new frame. Points between you and the open panel (or the pill) are drawn darker, so the text stays readable. On Vision Pro the points fade out near the edge of the play area. Where the headset supports it, both eyes are drawn in one pass (multiview). Not built yet: the Notices list and some View toggles. No headset has run this yet: treat it as a test build.
+* Without WebXR in the browser there is no button; without VR support it is unavailable, and its tip says why.
+* The flag is off by default. With it off the client creates and loads nothing for VR.
+* With the flag on and VR supported, the renderer starts on WebGL2, because the 3D engine presents VR only on WebGL2.
+* In the headset a status pill and a panel (Servers, View, Place, Exit VR) show the same servers as the desktop. Each server row shows its capture-to-display time. A server is **Delayed** above 200 ms and **Stale** after more than 1 s without a new frame.
+* Points between you and the open panel (or the pill) are drawn darker, so the text stays readable. On Vision Pro the points fade out near the edge of the play area. Where the headset supports it, both eyes are drawn in one pass (multiview).
+* Not built: the Notices list and some View toggles. No headset has run this: treat it as a test build.
 
 Every page load also checks once whether this browser could present VR on WebGPU, and writes the answer under **Renderer notes** in the side panel header, for example `VR engine: WebGL2. WebGPU-XR probe failed (navigator.xr is absent).` This never delays start-up.
 

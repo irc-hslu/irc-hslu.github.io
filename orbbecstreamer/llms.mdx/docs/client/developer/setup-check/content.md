@@ -43,7 +43,6 @@ The scenario, in order:
 * `body[data-state]` ends as `done`, and the log ends with `verdict: 8 steps passed`.
 * `window.__setupCheckReport` holds the report: `state`, `steps[]` (`name`, `ok`, `detail`), `log`, `errors` and `verdict`. The same JSON is in the collapsed “report JSON” panel.
 * The log shows two `Subscribe to bundle-cam0 failed: not-decode-compatible` warnings at the start. They are expected: the page has no decoders.
-* Recorded run, 2026-09-28, headless Chromium 153 on Linux: `done`, 8 of 8 steps, no errors.
 
 The same scenario runs in Node on a simulated clock as part of `npm test` (`client/src/tests/setupWorkspace.test.ts`).
 

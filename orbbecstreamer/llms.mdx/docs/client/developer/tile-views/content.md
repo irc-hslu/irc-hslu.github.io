@@ -6,7 +6,7 @@
 
 A tile view draws one camera's **colour** or **depth** image into a canvas you provide. It reads the same decoded frames that the 3D view shows: no second decoder, no extra upload, and nothing waits for a slow view. All views of one screen share the renderer's WebGPU device. The Operator Console uses tile views (operator request R8).
 
-The design and its measurements are in `client/docs/development/r8-tile-views.md`.
+The design is in `client/docs/development/r8-tile-views.md`.
 
 <img alt="Colour (left) and depth (right) tile views of the render check's two synthetic cameras" src="__img0" />
 
@@ -40,7 +40,7 @@ if (pipeline?.tileViews.support.kind === 'webgpu') {
 * A view follows its server across reconnects and calibration changes. Attach once per mounted canvas.
 * Disposing the pipeline closes its views.
 
-On a screen with tile views but no 3D view, call `runtime.setSceneDrawing(false)`. Frames keep arriving and the tiles stay live, but the 3D scene is no longer drawn. The render loop keeps running on demand, so released GPU memory is still freed. The call is ignored while a WebXR session presents. Call `setSceneDrawing(true)` when the 3D view is shown again.
+On a screen with tile views but no 3D view, call `runtime.setSceneDrawing(false)`. Frames keep arriving and the tiles stay live, but the 3D scene is not drawn. The render loop keeps running on demand, so released GPU memory is still freed. The call is ignored while a WebXR session presents. Call `setSceneDrawing(true)` when the 3D view is shown again.
 
 ## View states [#view-states]
 
@@ -52,12 +52,16 @@ On a screen with tile views but no 3D view, call `runtime.setSceneDrawing(false)
 | `waiting`     | `hidden`              | The last frame can't be shown: a calibration change, a failed upload, a lost GPU device, or the stream ended (an accepted unsubscribe, or the bundle became unavailable). The view goes live again with the next frame. |
 | `unavailable` | `unknown-camera`      | The server's snapshot has no such camera.                                                                                                                                                                               |
 | `unavailable` | `bundle-incompatible` | This client can't render the camera's stream, for example because it has too many tiles.                                                                                                                                |
-| `unavailable` | `unsupported-engine`  | No WebGPU. In this version, tile views need WebGPU; the WebGL2 fallback has none.                                                                                                                                       |
+| `unavailable` | `unsupported-engine`  | No WebGPU. Tile views need WebGPU; the WebGL2 fallback has none.                                                                                                                                                        |
 | `unavailable` | `canvas-in-use`       | The canvas already has another context, or another view uses it.                                                                                                                                                        |
 | `unavailable` | `gpu-setup-failed`    | The canvas couldn't be configured on the GPU device, or the tile couldn't be bound. A warning is logged (`[tile views]`). The view retries after the GPU device is restored.                                            |
 | `unavailable` | `closed`              | `close()` was called or the server entry was removed. This state is final.                                                                                                                                              |
 
-`onStateChange` fires only when the kind, the reason or the tile size changes, never once per frame. `view.frameSetNumber` gives the frame set on screen and `view.captureTimestampUs` its capture time (a `bigint` in server microseconds, null while nothing is shown); read them when you need them. For a board-detection overlay pass both to `connection.boardDetections.overlayFor(cameraId, { frameSetNumber, captureTimestampUs })`: an exact frame-set match wins, otherwise the newest earlier detection within 100 ms is used.
+### Callbacks and frame identity [#callbacks-and-frame-identity]
+
+* `onStateChange` fires only when the kind, the reason or the tile size changes, never once per frame.
+* `view.frameSetNumber` gives the frame set on screen and `view.captureTimestampUs` its capture time (a `bigint` in server microseconds, null while nothing is shown). Read them when you need them.
+* For a board-detection overlay, pass both to `connection.boardDetections.overlayFor(cameraId, { frameSetNumber, captureTimestampUs })`. An exact frame-set match wins; otherwise the newest earlier detection within 100 ms is used.
 
 ## Depth colours [#depth-colours]
 
@@ -86,7 +90,7 @@ if (content !== null) {
 }
 ```
 
-`(u, v)` are tile-relative logical pixels: the origin is at the top left, `v` grows downward, and a pixel's centre is at its integer coordinate. Pixel `(0, 0)` covers `-0.5` to `0.5` on each axis. This is the contract's convention (§9, change 0011 option A), the one the Orbbec SDK and OpenCV intrinsics use.
+`(u, v)` are tile-relative logical pixels: the origin is at the top left, `v` grows downward, and a pixel's centre is at its integer coordinate. Pixel `(0, 0)` covers `-0.5` to `0.5` on each axis. This is the contract's convention (§9), the one the Orbbec SDK and OpenCV intrinsics use.
 
 ## Check tile views in a browser [#check-tile-views-in-a-browser]
 

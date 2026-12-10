@@ -51,11 +51,12 @@ The card buttons work as in the app.
 
 * The page ends with `body[data-state]` set to `done`, the log line `verdict: 7 steps passed`, and both columns showing a live card.
 * `window.__cardsCheckReport` holds the report: `state`, `media`, `steps[]` (`name`, `ok`, `detail`), `log`, `errors` and `verdict`. The same JSON is in the collapsed “report JSON” panel.
-* Recorded runs, 2026-09-28, headless Chromium 153 on Linux, with the sample recordings:
-  * first run: `done`, 7 of 7 steps;
-  * two reruns after the per-session counts fix: `done`, 7 of 7 steps, no errors. The last step reported B at `decoded 1, uploaded 1, dropped 0 this session`. A screenshot a moment later showed both columns `ready, drawing`, with decoded pairs equal to uploaded on each card (A 35 / 35, B 12 / 12).
 
-Counts on this page work like this. Both clients are wired the same way: a GPU-free renderer that accepts every upload and draws nothing. The counts are per session, so after B’s Reconnect they start again from zero, while A’s keep growing. A card that shows **Pairs** 0 and `ready, no frame yet` under **Details** right after the reconnect has not received its new session’s first frames yet.
+### Counts on this page [#counts-on-this-page]
+
+* Both clients are wired the same way: a GPU-free renderer that accepts every upload and draws nothing.
+* The counts are per session, so after B's Reconnect they start again from zero, while A's keep growing.
+* A card that shows **Pairs** 0 and `ready, no frame yet` under **Details** right after the reconnect has not received its new session's first frames yet.
 
 The same scenario runs in Node on a simulated clock as part of `npm test` (`client/src/tests/serverCards.test.ts`).
 

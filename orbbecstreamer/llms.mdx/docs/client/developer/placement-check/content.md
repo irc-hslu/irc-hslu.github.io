@@ -45,15 +45,7 @@ The scenario, in order:
 * `body[data-state]` ends as `done`, and the log ends with `verdict: 8 steps passed`.
 * `window.__placementCheckReport` holds the report: `state`, `media`, `renderer`, `steps[]` (`name`, `ok`, `detail`), `log`, `errors` and `verdict`. The same JSON is in the collapsed “report JSON” panel.
 * Without HEVC decoding, the log starts with two `Subscribe to bundle-cam0 failed: not-decode-compatible` warnings. They are expected: the clients cannot decode the streams, so no frames are drawn, but the placement checks still pass.
-* Recorded run, 2026-09-28, headless Chromium 153 on Linux, with:
-
-  ```bash
-  chromium --headless=new --no-sandbox --disable-gpu --use-angle=swiftshader \
-    --enable-unsafe-swiftshader --virtual-time-budget=60000 --dump-dom \
-    "http://localhost:5193/dev/placement-check.html?autorun=1"
-  ```
-
-  (dev server on port 5193 for that run). Result: `data-state="done"`, `verdict: 8 steps passed`, `errors` empty. A drew with WebGL2 (SwiftShader), the mock used the sample recording, and this browser had no HEVC decoding, so the checks ran on the renderer’s geometry and no frames were drawn. The page drives the editor’s controllers, not the mouse or keyboard, so it does not exercise dragging the 3D handle. That was verified separately with real mouse drags in headless Chromium 153: on 2026-09-28 with SwiftShader, and the same day on a real GPU (NVIDIA RTX 4090 through Vulkan), on WebGL2 and WebGPU each time. See [Test the client](/docs/client/developer/test-the-client#browsers-tested-so-far).
+* The page drives the editor’s controllers, not the mouse or keyboard, so it does not exercise dragging the 3D handle.
 
 The same scenario runs in Node on a simulated clock as part of `npm test` (`client/src/tests/placementEditor.test.ts`).
 
