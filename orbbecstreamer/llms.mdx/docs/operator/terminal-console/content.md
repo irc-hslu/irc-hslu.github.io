@@ -3,14 +3,11 @@
 
 
 `orbbec-console` is the Operator Console for a terminal. It ships with the
-release package from poc.4 on. It shows whether the server service is
-running and starts or stops it. From v0.1.0-poc.5 it also connects to the
+release package. It shows whether the server service is
+running and starts or stops it. It also connects to the
 server: it shows live status (cameras, calibration, streaming), takes the
-setup lock, and runs and commits calibrations.
-
-In poc.4 the server refuses the terminal console's connection, so there
-only status and start/stop work; use the browser
-[Operator Console](/docs/operator) for live status.
+setup lock, and runs and commits calibrations. The browser
+[Operator Console](/docs/operator) offers more screens.
 
 <Callout type="warn">
   **The server PC is a single-operator machine.** The server admits the
@@ -18,9 +15,9 @@ only status and start/stop work; use the browser
   console gets an authentication token, any local user or process on the
   server PC can take the same control: the setup lock, depth-range
   calibration and commits. Give accounts on the server PC only to people who
-  may operate it. From v0.1.6 the terminal console asks for the
+  may operate it. The terminal console asks for the
   [operator role](/docs/operator#the-operator-role) and gets it on the
-  server PC; from v0.1.0-poc.9 to v0.1.5 it never got it. See
+  server PC. See
   [What the terminal console can't do](#what-the-terminal-console-cant-do).
 </Callout>
 
@@ -48,7 +45,7 @@ orbbec-console
 | `q`, `Ctrl+C`      | Quit                                            |
 
 The lock and calibration keys (`l`, `L`, `c`, `d`, `a`, `k`) need a server
-that accepts the console (poc.5 or later). Each pane lists
+that accepts the console. Each pane lists
 only the keys that work right now. Commit always asks first, for
 example `Commit the solved <kind> result? It replaces revision N.`
 
@@ -72,38 +69,33 @@ every 60 seconds. Starting and stopping still work.
 
 | Headline                                                             | Cause and fix                                                                                                                                                                                                                                             |
 | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **This server does not admit the terminal console**                  | The server config doesn't allow it. Set `serving.allow_missing_origin: true` (it applies to loopback only) and restart the service, or use the browser console at `http://127.0.0.1:8080/operator`. The package sets it from poc.5.                       |
+| **This server does not admit the terminal console**                  | The server config doesn't allow it. Set `serving.allow_missing_origin: true` (it applies to loopback only) and restart the service, or use the browser console at `http://127.0.0.1:8080/operator`. The package sets it.                                  |
 | **The terminal console is admitted only over loopback**              | `--server` names an IP address of another machine, or this machine's network address. On the server PC, run it with `--server https://127.0.0.1:<port>`. From another computer, use the browser console.                                                  |
 | **This server did not admit the terminal console from this address** | `--server` names a host name, and the server saw the connection come from the network. On the server PC, use `--server https://127.0.0.1:<port>` and check that `serving.allow_missing_origin` is `true`. From another computer, use the browser console. |
-| **The server refused the terminal console**                          | An older server, such as poc.4, that admits only browsers; the cause isn't certain. Use the browser console, or check `journalctl -u orbbec-streamer`.                                                                                                    |
+| **The server refused the terminal console**                          | A server that admits only browsers; the cause isn't certain. Use the browser console, or check `journalctl -u orbbec-streamer`.                                                                                                                           |
 
 ### When the server is at its session limit [#when-the-server-is-at-its-session-limit]
 
 The console shows the chip **SERVER AT SESSION LIMIT** and **The server is
 not taking new sessions**. The server has reached its limit of sessions per
-address (`serving.max_sessions_per_ip`; the package sets 8 from poc.5, and
+address (`serving.max_sessions_per_ip`; the package sets 8, and
 the server's own default is 4) or in total (`serving.max_sessions`), or is
 shutting down. Close another console or browser tab connected to the
 server; the console retries by itself.
 
 ## What the terminal console can't do [#what-the-terminal-console-cant-do]
 
-From v0.1.0-poc.9, the server separates a viewer role from an operator
+The server separates a viewer role from an operator
 role (see [The operator role](/docs/operator#the-operator-role)).
 
-From v0.1.6 `orbbec-console` asks for the operator role. The server gives
+`orbbec-console` asks for the operator role. The server gives
 it when the console runs on the server PC and `serving.allow_missing_origin`
 is `true`, as the package sets it. The header shows its role after the
-server line: **Role: Operator** or **Role: Viewer (no setup lock)**. From
-v0.1.6 only an operator can take the setup lock and calibrate the depth
+server line: **Role: Operator** or **Role: Viewer (no setup lock)**. Only an operator can take the setup lock and calibrate the depth
 range. As a viewer, `l` and `calibrate` don't try; they print `The setup
 lock needs the operator role: run this console on the server machine; the
 server must allow connections without Origin (serving.allow_missing_origin).`
 and `calibrate` exits with code `9`.
-
-From v0.1.0-poc.9 to v0.1.5, `orbbec-console` sends no `Origin`, so it never
-gets the role. It is a viewer, but a viewer could still take the plain
-setup lock and calibrate the depth range.
 
 | It can                                                           | It can't                                                              |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -116,17 +108,13 @@ holder to leave setup, or take the lock over in the browser console.
 
 ### With the cameras closed [#with-the-cameras-closed]
 
-From v0.1.0-poc.9, the server keeps its cameras closed after it starts,
+The server keeps its cameras closed after it starts,
 until a client opens them, unless `serving.start_capture_on_launch` is
-`true` in `live.yaml` (the package doesn't set it). From v0.1.0-poc.10, the
-terminal console speaks protocol 1.1 and connects while the cameras are
+`true` in `live.yaml` (the package doesn't set it). The
+terminal console connects while the cameras are
 closed. It shows status but can't open the cameras: use **Start cameras**
 in the browser [Operator Console](/docs/operator#cameras-closed) or on the
 server's card in the [client](/docs/client/server-card).
-
-In poc.9 the terminal console speaks protocol 1.0, which the server refuses
-with `capture-not-running` while the cameras are closed: open the cameras
-first.
 
 ## Start and stop without sudo [#start-and-stop-without-sudo]
 
@@ -165,17 +153,13 @@ message, then exits:
 
 ## Calibrate from a script [#calibrate-from-a-script]
 
-This needs poc.5 or later. In poc.4 the command exits with code `7`.
-
 ```bash
 orbbec-console calibrate depth --commit
 ```
 
-The console calibrates the depth range. From v0.1.6 it also calibrates a
+The console calibrates the depth range. It also calibrates a
 missing camera pose, because it has the
-[operator role](#what-the-terminal-console-cant-do) on the server PC. Up to v0.1.5, `calibrate pose` is refused with
-`calibration-requires-operator` (exit code `6`) unless the server already has
-a valid camera pose, and then it only re-runs that pose.
+[operator role](#what-the-terminal-console-cant-do) on the server PC.
 
 Without `--commit`, the run
 stops at a solved result without committing it. `--timeout 120s` sets how
@@ -190,7 +174,7 @@ long to wait. `Ctrl+C` cancels the run and releases the setup lock.
 | `6`       | The server refused the command; the reason code is printed                                |
 | `7`       | The server refused the console                                                            |
 | `8`       | Interrupted after the commit was sent: it may or may not be in force; check with `status` |
-| `9`       | From v0.1.6: the setup lock needs the operator role (this console is a viewer)            |
+| `9`       | The setup lock needs the operator role (this console is a viewer)                         |
 | `130`     | Interrupted                                                                               |
 
 ## Try it without hardware [#try-it-without-hardware]
@@ -204,10 +188,10 @@ so you can see the full layout: Status, Cameras, Calibration, Streaming
 and Log. `orbbec-console --demo-calibration` plays a calibration run with
 the setup lock.
 
-With an 80×24 terminal, `orbbec-console --demo` looks like this (v0.1.0-poc.8):
+With an 80×24 terminal, `orbbec-console --demo` looks like this:
 
 ```text
-OrbbecStreamer console 0.1.0-poc.8 DEMO: scripted fake server          CONNECTED
+OrbbecStreamer console <version> DEMO: scripted fake server          CONNECTED
 ▸ Status ready · unlocked · stopped ────────────────────────────────────────────
   Server   Demo rig (fake-server)  round trip 0.1 ms
   State    ready · lock unlocked · stream: stopped · revision 11
@@ -238,7 +222,7 @@ a depth-range run. After about 10 seconds the run is solved and waits for
 your commit (`k`):
 
 ```text
-OrbbecStreamer console 0.1.0-poc.8 DEMO: scripted fake server          CONNECTED
+OrbbecStreamer console <version> DEMO: scripted fake server          CONNECTED
   Status (no room; Tab to it to open) ready · owned by this console · stopped ──
   Cameras (no room; Tab to it to open) 3 of 3 connected ────────────────────────
 ▸ Calibration pose valid, depth running, network missing ───────────────────────
@@ -267,22 +251,18 @@ Tab focus · m minimise · r restore all · ? help · q quit
 
 | Option                            | Meaning                                                                                                                      |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `--version`                       | Print the version, for example `orbbec-console 0.1.0-poc.8`                                                                  |
+| `--version`                       | Print the version, for example `orbbec-console 0.1.7`                                                                        |
 | `--server https://host:port/path` | Connect to this address instead of the one the package publishes                                                             |
 | `--cert-hash <hash>`              | Trust this SHA-256 certificate hash instead of the published ones: 64 hex characters, in either case, with or without colons |
 
-From poc.5, these options may also come before a command, for example
+These options may also come before a command, for example
 `orbbec-console --server https://127.0.0.1:4443/orbbec status`.
 
 By default the console reads the server's address and certificate hashes
 from `/etc/orbbec-streamer/tls/public/transport.json` before every
-connection, so a rotated certificate needs no action. This works from
-v0.1.3. In v0.1.2 the package writes that file in an older format, and the
-console reports `unreachable`; pass `--server https://127.0.0.1:4443/orbbec`
-and `--cert-hash` with the `sha256Hex` of the file's first entry. The hash
-changes when the certificate rotates.
+connection, so a rotated certificate needs no action.
 
-From v0.1.3 the address in that file is `https://127.0.0.1:4443/orbbec` unless you set
+The address in that file is `https://127.0.0.1:4443/orbbec` unless you set
 another one. If you moved the server's WebTransport endpoint, add
 `transport_url = https://<IP address>:<port>/orbbec` under `[tls]` in
 `/etc/orbbec-streamer/tls.conf` and run
@@ -293,11 +273,10 @@ default stays.
 
 ## Troubleshooting [#troubleshooting]
 
-| Symptom                                                   | Cause and fix                                                                                                                                                |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `unreachable` in v0.1.2 although the server runs          | The console can't read that version's address file. Pass `--server` and `--cert-hash`, or upgrade to v0.1.3; see [Other options](#other-options).            |
-| `orbbec-console: command not found`                       | It ships from poc.4 on. Check with `dpkg -l orbbec-streamer`.                                                                                                |
-| Starting asks for admin rights or prints a `sudo` command | You aren't in `orbbec-operators`, or haven't logged in again since joining. See [Start and stop without sudo](#start-and-stop-without-sudo).                 |
-| **REFUSED BY SERVER** while the server runs               | See [When the server refuses the console](#when-the-server-refuses-the-console). In poc.4 this is expected.                                                  |
-| **SERVER AT SESSION LIMIT**                               | Too many sessions from this machine. See [When the server is at its session limit](#when-the-server-is-at-its-session-limit).                                |
-| The calibration keys don't appear                         | Expected in poc.4. From poc.5, they appear only while the server accepts the console and the action is possible, for example `k` only after a run is solved. |
+| Symptom                                                   | Cause and fix                                                                                                                                |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `orbbec-console: command not found`                       | It ships with the package. Check with `dpkg -l orbbec-streamer`.                                                                             |
+| Starting asks for admin rights or prints a `sudo` command | You aren't in `orbbec-operators`, or haven't logged in again since joining. See [Start and stop without sudo](#start-and-stop-without-sudo). |
+| **REFUSED BY SERVER** while the server runs               | See [When the server refuses the console](#when-the-server-refuses-the-console).                                                             |
+| **SERVER AT SESSION LIMIT**                               | Too many sessions from this machine. See [When the server is at its session limit](#when-the-server-is-at-its-session-limit).                |
+| The calibration keys don't appear                         | They appear only while the server accepts the console and the action is possible, for example `k` only after a run is solved.                |

@@ -17,12 +17,10 @@ belongs to:
 
 ## FAQ [#faq]
 
-**Can I see my own camera in the browser?** Yes, from v0.1.0-poc.7, in
+**Can I see my own camera in the browser?** Yes, in
 Chrome or Edge on the server PC: see
-[First stream](/docs/getting-started/first-stream). Up to poc.6 the server
-sends no video to browsers; use a recording instead (see
-[Play a recording](/docs/client/playback)). The team has not yet checked the
-colour picture on a live, lit scene on real hardware, so report anything that looks wrong (see
+[First stream](/docs/getting-started/first-stream). Report anything that
+looks wrong (see
 [Collect a support report](/docs/getting-started/install-package#collect-a-support-report)).
 
 **Why does the video stop when I switch tabs?** When the client's tab has
@@ -35,25 +33,19 @@ again. This never happens while a WebXR session is presenting.
 [Check your browser](/docs/client/browser-requirements).
 
 **The server is running but the page shows no video and the card says
-Cameras closed.** From v0.1.0-poc.9 the server keeps its cameras closed
+Cameras closed.** The server keeps its cameras closed
 after the service starts, until a client asks it to open them. Select
 **Start cameras** on the server's card (see
-[Server card](/docs/client/server-card)) or, from v0.1.0-poc.10, in the
-[Operator Console](/docs/operator#cameras-closed). In poc.9 the terminal
-console can't connect while the cameras are closed; see
+[Server card](/docs/client/server-card)) or in the
+[Operator Console](/docs/operator#cameras-closed). For the terminal
+console, see
 [Terminal console](/docs/operator/terminal-console#with-the-cameras-closed).
 
-**The Operator Console says "Opened as viewer".** From v0.1.0-poc.9 only a
+**The Operator Console says "Opened as viewer".** Only a
 console opened on the server PC at one of the server's console origins gets
 the operator role. See [The operator role](/docs/operator#the-operator-role).
 A `live.yaml` kept from an older version lacks `serving.console_origins`; see
 [Upgrade](/docs/getting-started/install-package#upgrade).
-
-**The server stopped once a few minutes after the first start.** A known
-issue in v0.1.0-poc.7: on a fresh install the server may stop once, about
-4 minutes after its first start, when the segmentation engine build
-finishes. systemd restarts it within seconds; the browser reconnects by
-itself. v0.1.0-poc.8 fixes this.
 
 **The server log reports dropped frames with an invalid timestamp.** When the
 server stops, it logs per camera `dropped before batching: N invalid
@@ -65,16 +57,14 @@ starts, are normal.
 model or engine file. Building the RVM engine is a separate, optional step;
 see [Install](/docs/server/install#rvm-segmentation-engine-optional).
 
-**Is a missing `camera-pose.json` a problem?** With one camera, no: from
-v0.1.0-poc.7 the server writes the identity pose itself at start. With
+**Is a missing `camera-pose.json` a problem?** With one camera, no: the server writes the identity pose itself at start. With
 several cameras the server starts in “needs setup”, keeps capturing,
 processing and encoding, and sends no video until you calibrate the camera
 poses. See [Startup states](/docs/server/camera-calibration#startup-states).
 
 **What does the server send a browser?** Status and setup: the server's
 hello, snapshots, pings, the setup lock and calibration commands (see
-[Session control](/docs/server/serving#session-control)). From v0.1.0-poc.7
-also the colour and depth video of each camera the browser subscribes to.
+[Session control](/docs/server/serving#session-control)). Also the colour and depth video of each camera the browser subscribes to.
 
 **Why does a server card say “Setup and control only”?** The client can't
 decode the server's HEVC video in this browser, neither with the browser's
@@ -83,8 +73,7 @@ are no point clouds to draw. Setup and the lock still work. Chrome on a
 Linux PC with an NVIDIA GPU has no exact HEVC decoder of its own, so the
 client uses the built-in one there. See
 [Check your browser](/docs/client/browser-requirements). The
-[Operator Console](/docs/operator)'s own controls never receive video; from
-poc.7 its **Preview** screen opens a separate video connection.
+[Operator Console](/docs/operator)'s own controls never receive video; its **Preview** screen opens a separate video connection.
 
 **Why does the page find the server by itself?** On the server PC, the page
 asks its own address, `/.well-known/orbbec/transport`, for the gateway's

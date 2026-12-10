@@ -2,28 +2,17 @@
 
 
 
-<Callout type="warn">
-  Live video in the browser needs v0.1.0-poc.7 or later. With poc.6 and
-  earlier, a browser gets the server's status and setup but no video; use
-  the server's telemetry and debug recordings (below) to see your capture.
-  Up to v0.1.4 the team has checked the depth picture on a live scene once,
-  on a development build in a dark room. It has not yet checked the colour
-  picture or depth calibration on a live, lit scene on real hardware.
-</Callout>
-
 ## Connect a browser to the release package [#connect-a-browser-to-the-release-package]
 
 With the [release package](/docs/getting-started/install-package) installed
 and at least one Orbbec camera connected:
 
-1. Make sure the server runs. From v0.1.0-poc.10 the install starts it,
-   with the cameras closed. Up to poc.9, start it yourself:
+1. Make sure the server runs. The install starts it, with the cameras
+   closed. If it is stopped, start it:
 
    ```bash
    sudo systemctl start orbbec-streamer
    ```
-
-   Up to poc.8, the gateway starts only once a camera is active.
 
 2. In Chrome or Edge **on the server PC**, open
    [http://127.0.0.1:8080](http://127.0.0.1:8080) (or
@@ -34,17 +23,16 @@ and at least one Orbbec camera connected:
 3. The client finds the server by itself and adds it; you type nothing. A
    server card appears under **Servers**.
 
-4. From v0.1.0-poc.9 the card reads **Cameras closed**: select **Start
+4. The card reads **Cameras closed**: select **Start
    cameras**. Opening the cameras can take up to a minute.
 
 **Expected result:** the card connects and shows the server's state and
-calibration chips. From poc.7, with one camera, the point cloud appears: the
+calibration chips. With one camera, the point cloud appears: the
 server writes the camera's identity pose at its first start, so there is no
 setup step. Several cameras need a camera-pose calibration with a ChArUco
-board first, validated once on one lab rig (from
-v0.1.0-poc.11 in the Operator Console, see
-[Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses); up to
-poc.10 see [Camera pose calibration](/docs/server/camera-calibration)); until then the
+board first, in the Operator Console (see
+[Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses)); this
+is validated only on one lab rig. Until then the
 card shows the server needs setup and no point cloud. How much CPU the
 decoder needs depends on the PC; see
 [Check your browser](/docs/client/browser-requirements). If the card shows **Server
@@ -54,7 +42,7 @@ typing the address and certificate hash by hand, see
 [Add a server](/docs/client/add-a-server).
 
 The [Operator Console](/docs/operator) at
-`http://127.0.0.1:8080/operator` connects the same way. From poc.7 its
+`http://127.0.0.1:8080/operator` connects the same way. Its
 **Preview** screen shows the same live video.
 
 ## Run a source build on your own cameras [#run-a-source-build-on-your-own-cameras]
@@ -120,12 +108,10 @@ and at least one attached Orbbec camera.
     ## Optional: preview it in the client [#optional-preview-it-in-the-client]
 
     The browser client can also play back the server's debug recording, without
-    a server. The server writes `manifest.json` at the top of `debug/live/` (from
-    v0.1.0-poc.6), and from v0.1.0-poc.7 the client opens that folder. In the
+    a server. The server writes `manifest.json` at the top of `debug/live/`, and the client opens that folder. In the
     client, unfold **Open recording** under **Servers**, choose that folder (the one that holds `manifest.json`, not single files) under
     **Recording folder (with manifest.json)**, or use **Browse for the folder…**,
-    then select **Play recording**. With an older server there is no manifest:
-    you write one by hand alongside the raw `.hevc` files. See
+    then select **Play recording**. See
     [Play a recording](/docs/client/playback) for the steps and the manifest
     format. Desktop Chrome plays a recording, also on a Linux PC with an NVIDIA
     GPU, where the client uses its built-in WebAssembly decoder; see

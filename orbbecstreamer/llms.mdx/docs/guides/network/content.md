@@ -10,8 +10,8 @@
 a server and a viewer. It only measures and reports. It does not change the
 bitrate, the encoder settings or what the server sends.
 
-It is part of protocol 1.2 (change 0018), from v0.1.1. It works only
-between a server and a viewer that both support it. A viewer or server without it sees nothing new.
+It is part of protocol 1.2 (change 0018). It works only
+between a server and a viewer that both support it.
 
 ## How it works [#how-it-works]
 
@@ -111,8 +111,8 @@ The columns are **Session**, **Role**, **Peer**, **Server to client rate
 **Report age**. The small bars after a number show its confidence. Select
 **+** on a row for its **Measurement details**.
 
-From v0.1.2, **Media, Mbit/s** shows the rate of media the server hands to
-the session's connection; with v0.1.1 it reads `— not measured`. It is what
+**Media, Mbit/s** shows the rate of media the server hands to
+the session's connection. It is what
 the server sends, not what the path could carry. Nothing acts on these
 numbers yet.
 
@@ -120,13 +120,13 @@ numbers yet.
 
 How to read the cells:
 
-| You see                | Meaning                                                                             |
-| ---------------------- | ----------------------------------------------------------------------------------- |
-| `≥` before a value     | A lower bound: the real value is at least this high. Screen readers say "at least". |
-| `— not measured`       | No valid estimate yet, or one the browser can't give.                               |
-| `not reporting`        | The session's client sends no network reports, for example an older client.         |
-| `no client report yet` | The client reports, but its first report hasn't arrived.                            |
-| `unknown`              | The server sent a value this console doesn't know.                                  |
+| You see                | Meaning                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| `≥` before a value     | A lower bound: the real value is at least this high. Screen readers say "at least".                |
+| `— not measured`       | No valid estimate yet, or one the browser can't give.                                              |
+| `not reporting`        | The session's client sends no network reports, for example a client that predates network sensing. |
+| `no client report yet` | The client reports, but its first report hasn't arrived.                                           |
+| `unknown`              | The server sent a value this console doesn't know.                                                 |
 
 **Loss s→c** is only the loss from the server to the viewer: the browser
 doesn't expose the loss in the other direction.
@@ -147,8 +147,7 @@ Other messages on the panel:
 ## Active probes [#active-probes]
 
 Active probes are short, deliberate bursts of test data that fill gaps when
-passive data is thin. The server has them from v0.1.1 and the browser
-client from v0.1.2, but they are **off by default**: the server offers them
+passive data is thin. They are **off by default**: the server offers them
 to no session and sends no probe traffic.
 
 The packaged `/etc/orbbec-streamer/live.yaml` lists the key commented
@@ -164,9 +163,9 @@ Leave them off. They are for the team's two-host measurements, which have
 not passed yet, and they add traffic on top of the live streams. The
 release notes say when the default changes.
 
-A server older than v0.1.1 doesn't know the key and refuses to start with
-`Unsupported serving key: network_probes`. Before you downgrade, delete
-the line from `live.yaml`.
+Before you downgrade to a server older than v0.1.1, delete the line from
+`live.yaml`: that server refuses to start with
+`Unsupported serving key: network_probes`.
 
 ## See also [#see-also]
 

@@ -124,10 +124,6 @@ order; each one ends with what you should see.
       **Apply profile**, then **Apply and restart streams**. Streams pause for a
       few seconds.
 
-    With person segmentation on (the default), v0.1.2 to v0.1.4 offer only the 640×576
-    depth profiles; see the
-    [known issue](/docs/operator#change-sensor-settings-and-the-stream-profile).
-
     You should see the **Sensors** and **Profiles** steps of the **Setup
     checklist** (see [The setup checklist](/docs/operator#the-setup-checklist))
     without errors, and `Settings are kept by the server for each camera and
@@ -137,7 +133,7 @@ order; each one ends with what you should see.
 
         <img alt="Stream profile: the current profile, 640x576 depth, 1280x720 colour, 15 fps, above the profiles you can switch to" src="__img3" />
 
-    *Captured on 2026-10-17 from v0.1.2 installed from the package, with its default `live.yaml` (one Femto Bolt, sync off); the room was dark.*
+    *Captured on 2026-10-17 from v0.1.2 installed from the package, with its default `live.yaml` (one Femto Bolt, sync off).*
 
     {/* TODO M4: first-run wizard, expected time about 5 minutes; screenshots of
         the sensor and profile screens. */}
@@ -148,7 +144,7 @@ order; each one ends with what you should see.
 
     This step is optional. Without it the server uses a linear depth range.
     Follow [Calibrate the depth range](/docs/operator#calibrate-the-depth-range):
-    on **Depth calibration plot** (**Depth range** up to v0.1.3), select **Take setup lock**, then **Start depth-range
+    on **Depth calibration plot** select **Take setup lock**, then **Start depth-range
     calibration**, and have one person walk through the whole capture volume,
     near and far. The cameras must be running and the segmentation engine
     ready; see [Calibration](/docs/guides/calibration#before-a-depth-run-from-a-browser).
@@ -171,20 +167,18 @@ order; each one ends with what you should see.
 
     With several cameras, the server needs a camera-pose calibration before it
     sends video. Print the ChArUco board that the **Camera pose** screen
-    describes: from v0.1.4 the screen draws it, and **Download board (SVG,
+    draws: **Download board (SVG,
     print at 100 %)** saves it at its real size (see also
     [Camera pose calibration](/docs/server/camera-calibration)). The default
-    from v0.1.4 is 4 × 6 squares of 105 mm; see
+    is 4 × 6 squares of 105 mm; see
     [Calibration board](/docs/getting-started/install-package#calibration-board).
     Fix it to something rigid and flat. One person moves the
     board.
 
     In the Operator Console, open **Camera pose** under **Calibration**, select
-    **Take setup lock**, then **Start camera-pose calibration**. From v0.1.6,
-    start only after the cameras have streamed for about 40 minutes: their
+    **Take setup lock**, then **Start camera-pose calibration**. Start only after the cameras have streamed for about 40 minutes: their
     depth drifts while they warm up, and the server flags a pose solved
-    earlier (`solved-before-warm-up`). From v0.1.6
-    each camera's tile shows its live image with the detected board drawn on
+    earlier (`solved-before-warm-up`). Each camera's tile shows its live image with the detected board drawn on
     it and `Board seen (N corners)`; hold the board still for a moment at each
     spot so the server keeps the view, then move or tilt it to a new one. Move the board
     as the screen's instruction says, until every highlighted region of every
@@ -196,14 +190,13 @@ order; each one ends with what you should see.
     You should see **Camera pose committed (revision N)** and `The new poses
     are in force.`, and the top bar change from **Needs setup** to **Ready**.
     The **Calibration** step of the **Setup checklist** shows the same screen;
-    see [The setup checklist](/docs/operator#the-setup-checklist). From
-    v0.1.7 a run needs 5 board views. It was validated once on a packaged
-    v0.1.7 install (one lab rig, two Femto Bolts: 5 views, 0.10 px, 7.5 mm
-    between the cameras).
+    see [The setup checklist](/docs/operator#the-setup-checklist). A run
+    needs 5 board views. This is validated only on one lab rig (two Femto
+    Bolts: 5 views, 0.10 px, 7.5 mm between the cameras).
 
         <img alt="Camera pose calibration with one camera: Camera pose: valid · revision 1, the ChArUco board description and Start camera-pose calibration" src="__img4" />
 
-    *Captured on 2026-10-17 from v0.1.2 installed from the package, with its default `live.yaml` (one Femto Bolt, sync off); the room was dark. The pose shown is the identity pose the server writes for one camera; no board calibration was run.*
+    *Captured on 2026-10-17 from v0.1.2 installed from the package, with its default `live.yaml` (one Femto Bolt, sync off). The pose shown is the identity pose the server writes for one camera; no board calibration was run.*
 
     {/* TODO M2: real screenshots from the rig run (B3), two cameras with a board. */}
   </Step>
@@ -221,7 +214,7 @@ order; each one ends with what you should see.
     **Preview** the cameras' points drawn in 3D, with **Pause drawing**,
     **Frame all** and **Reset view**. **Colour tiles** and **Depth tiles** show
     each camera's pictures, and the table below shows frame sets per second,
-    decode latency and dropped frame sets. From v0.1.7 the line under the
+    decode latency and dropped frame sets. The line under the
     table also shows the end-to-end latency, capture to screen, as
     `End-to-end N ms (p95 N ms)`. While a tile has no picture it reads
     **Waiting for first frame**. The preview needs WebGPU and an HEVC decoder;
@@ -252,10 +245,8 @@ order; each one ends with what you should see.
     the page server's drop-in, `lan_viewers: true` in `live.yaml`, the
     firewall ports, and the installation's certificate authority trusted once
     on each viewer. Then open `https://<server-hostname>.local:8443` on the
-    viewer. A LAN viewer never gets the operator role. From v0.1.6 it can't
-    open the Operator Console at all (`/operator` answers `404` on port 8443);
-    up to v0.1.5 it could open it as a viewer, which could still take the setup
-    lock and calibrate the depth range.
+    viewer. A LAN viewer never gets the operator role, and it can't
+    open the Operator Console at all (`/operator` answers `404` on port 8443).
 
     You should see the same point cloud on the viewer as in the console's
     **Preview**.
@@ -266,7 +257,7 @@ order; each one ends with what you should see.
   <Step>
     ## Measure the floor (optional) [#measure-the-floor-optional]
 
-    From v0.1.6 the server can measure the floor from the running cameras, so
+    The server can measure the floor from the running cameras, so
     that the scene stands level in the viewer. It needs a valid camera pose and
     the operator role. In the Operator Console, open **Floor** under
     **Calibration**, select **Take setup lock**, then **Measure floor**. When
@@ -286,7 +277,7 @@ order; each one ends with what you should see.
   <Step>
     ## Check the network [#check-the-network]
 
-    From v0.1.1, open **Network** in the Operator Console's left navigation
+    Open **Network** in the Operator Console's left navigation
     (`/operator/network`). See
     [The Operator Console's Network panel](/docs/guides/network#the-operator-consoles-network-panel).
 
@@ -297,7 +288,7 @@ order; each one ends with what you should see.
 
         <img alt="The Network panel with two loopback sessions, the console (Operator, You) and one viewer, with rates, round-trip time and loss" src="__img6" />
 
-    *Captured on 2026-10-17 from v0.1.2 installed from the package, with its default `live.yaml` (one Femto Bolt, sync off); the room was dark. The viewer tab received no video, so **Media, Mbit/s** reads `— not measured`.*
+    *Captured on 2026-10-17 from v0.1.2 installed from the package, with its default `live.yaml` (one Femto Bolt, sync off). The viewer tab received no video, so **Media, Mbit/s** reads `— not measured`.*
 
     {/* TODO M6: the rig's healthy values, loopback and LAN viewer; screenshot. */}
   </Step>

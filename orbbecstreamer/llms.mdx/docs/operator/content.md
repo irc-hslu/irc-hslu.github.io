@@ -16,26 +16,21 @@
 
 The **Operator Console** is a status page for one OrbbecStreamer server. It
 shows the server's cameras, readiness, streaming and calibration state.
-Up to v0.1.0-poc.5 it is **read-only**. From poc.6 it changes one thing:
-the [depth range](#calibrate-the-depth-range) calibration. From poc.7 it
-also shows a [live preview](#watch-the-live-preview) of the cameras.
-From v0.1.0-poc.9 it also changes the
+It shows a [live preview](#watch-the-live-preview) of the cameras. For a
+session that has the [operator role](#the-operator-role), it also changes the
 [colour and depth sensor settings and the stream profile](#change-sensor-settings-and-the-stream-profile),
-for a session that has the [operator role](#the-operator-role), and from
-v0.1.0-poc.11 it [calibrates the camera poses](#calibrate-the-camera-poses).
+and it calibrates the [depth range](#calibrate-the-depth-range) and the
+[camera poses](#calibrate-the-camera-poses).
 Everything else is done in the
 client's [setup workspace](/docs/client/setup-workspace) or with the
 server's [camera calibration](/docs/server/camera-calibration).
-
-The console first shipped in v0.1.0-poc.1. Since v0.1.0-poc.3 it finds the
-server by itself.
+It finds the server by itself.
 
 ## Open the console [#open-the-console]
 
 You need the installed release package, with the `orbbec-streamer` and
 `orbbec-streamer-web` services running and at least one camera connected.
-Up to poc.9, the server's WebTransport gateway only starts once a camera is
-active. From poc.9, it starts with the service and the cameras stay
+The server's WebTransport gateway starts with the service and the cameras stay
 closed until a client opens them (see [Cameras closed](#cameras-closed)).
 
 1. On the server PC, check both services:
@@ -50,22 +45,18 @@ closed until a client opens them (see [Cameras closed](#cameras-closed)).
 By default both services listen on this machine only, so other computers
 can't open the console. With
 [LAN viewers](/docs/getting-started/install-package#remote-viewers-on-the-lan)
-turned on, up to v0.1.5 other computers can open it at
-`https://<server-hostname>.local:8443/operator`, but only as a viewer (see
-[The operator role](#the-operator-role)). From v0.1.6 the page server
-doesn't serve the console to other computers at all (that address answers
-`404`), and a viewer can't take the setup lock or calibrate the depth
-range.
+turned on, the page server still doesn't serve the console to other
+computers (`https://<server-hostname>.local:8443/operator` answers `404`).
 
 ## The operator role [#the-operator-role]
 
-From v0.1.0-poc.9, the server gives each console session one of two
+The server gives each console session one of two
 roles. The role is decided once, when the session opens.
 
-| Role     | What the console can do                                                                                                                                                                                                                         |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Operator | Everything the console offers: change sensor settings and the stream profile, calibrate the depth range, and take over the setup lock from another session.                                                                                     |
-| Viewer   | Watch status and the preview. From v0.1.6 nothing else: it can't take the setup lock or calibrate the depth range. Up to v0.1.5 a viewer could take the setup lock and calibrate the depth range. The sensor and profile screens are read-only. |
+| Role     | What the console can do                                                                                                                                     |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Operator | Everything the console offers: change sensor settings and the stream profile, calibrate the depth range, and take over the setup lock from another session. |
+| Viewer   | Watch status and the preview. Nothing else: it can't take the setup lock or calibrate the depth range. The sensor and profile screens are read-only.        |
 
 A session is an operator only when all of these hold:
 
@@ -110,26 +101,26 @@ certificate. While it connects, the page reads **Connecting to the server**.
 
 Once connected, the top bar shows these chips:
 
-| Chip                                                                                                                                             | Meaning                                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| **Read-only · v… · protocol …**, from poc.6 **Depth range only · v… · protocol …**, or from poc.9 **Settings and depth range · v… · protocol …** | What this console may change. Hover it for the reason, and for whether this session is an operator or a viewer session. |
-| **Viewer: sensors and profiles read-only** (from poc.9)                                                                                          | This session has no operator role. See [The operator role](#the-operator-role).                                         |
-| **Connected**                                                                                                                                    | The session to the server is open.                                                                                      |
-| **Setup lock: free**                                                                                                                             | Nobody is changing the server's setup right now.                                                                        |
-| **Ready** or **Needs setup**                                                                                                                     | Whether the server has the calibration it needs.                                                                        |
-| **Streaming**, **Streaming: starting**, **Streaming: stopped** or **Paused for setup**                                                           | The server's capture and encode state.                                                                                  |
+| Chip                                                                                   | Meaning                                                                                                                 |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Settings and depth range · v… · protocol …**                                         | What this console may change. Hover it for the reason, and for whether this session is an operator or a viewer session. |
+| **Viewer: sensors and profiles read-only**                                             | This session has no operator role. See [The operator role](#the-operator-role).                                         |
+| **Connected**                                                                          | The session to the server is open.                                                                                      |
+| **Setup lock: free**                                                                   | Nobody is changing the server's setup right now.                                                                        |
+| **Ready** or **Needs setup**                                                           | Whether the server has the calibration it needs.                                                                        |
+| **Streaming**, **Streaming: starting**, **Streaming: stopped** or **Paused for setup** | The server's capture and encode state.                                                                                  |
 
 The browser tab title also names the worst state, for example
 `Needs setup — OrbbecStreamer`.
 
 ## What each panel shows [#what-each-panel-shows]
 
-The left navigation has these panels and a checklist. From poc.9 it also
+The left navigation has these panels and a checklist. It also
 lists **Colour sensor**, **Depth sensor** and **Stream profile**; see
 [Change sensor settings and the stream profile](#change-sensor-settings-and-the-stream-profile).
 
 * **Overview** lists Cameras, Sync, Streaming, Calibration, Placement,
-  Network, License and Setup tasks, the worst first, and from v0.1.4 a
+  Network, License and Setup tasks, the worst first, and a
   **Depth calibration plot** row. If the server needs
   setup, a banner says where to do it.
 * **Cameras & sync** lists every camera with its connection (Connected or
@@ -141,7 +132,7 @@ lists **Colour sensor**, **Depth sensor** and **Stream profile**; see
   colour-only camera's depth tile is black by design and reads **No depth:
   colour-only camera**.
 * **Network**, for the [operator role](#the-operator-role) only, shows
-  the network estimates for every connected session, from v0.1.1. See [Network sensing](/docs/guides/network).
+  the network estimates for every connected session. See [Network sensing](/docs/guides/network).
 * **License** shows the server ID, with **Copy server id**.
 * **Setup checklist** walks through the [setup steps](#the-setup-checklist)
   and shows how far the server is. It opens by itself while the server
@@ -153,15 +144,15 @@ PC's light or dark setting), Dark and Light.
 
 ## Calibrate the depth range [#calibrate-the-depth-range]
 
-From poc.6, the **Depth range calibration** screen (**Depth calibration
-plot** under **Calibration** in the left navigation, called **Depth
-range** up to v0.1.3, or **Open depth range** on the setup checklist) runs the
+The **Depth range calibration** screen (**Depth calibration
+plot** under **Calibration** in the left navigation, or **Open depth range**
+on the setup checklist) runs the
 depth-range calibration: the server samples the depth it sees and fits the
 mapping from depth to video codes to it. See
 [Calibration](/docs/guides/calibration) for what it does and what the
 server needs first.
 
-From v0.1.4 the Overview also has a **Depth calibration plot** row that
+The Overview also has a **Depth calibration plot** row that
 opens this screen and shows the committed range, for example `Open the
 plot · committed range 500 to 4000 mm, revision 2`. The histogram of depth
 codes exists only while a run is going or right after one: the server
@@ -176,9 +167,8 @@ lock and start a depth-range calibration to get one.
 2. Select **Start depth-range calibration**, and have one person walk
    through the whole capture volume, near and far, until the run is
    solved. With the package's settings that takes about a minute
-   (`setup.maximum_duration_seconds: 60`). From poc.7 the screen says so:
-   "The run length is set on the server (up to a minute by default)". In
-   poc.6 it says about 20 s.
+   (`setup.maximum_duration_seconds: 60`). The screen says so:
+   "The run length is set on the server (up to a minute by default)".
    The screen shows **Elapsed**, **Valid samples**, **Observed range**,
    **Reconstruction error** and a histogram of the depth codes.
 
@@ -211,7 +201,7 @@ run, and nothing is changed either:
 
 ## Calibrate the camera poses [#calibrate-the-camera-poses]
 
-From v0.1.0-poc.11, the **Camera pose** screen (under **Calibration** in
+The **Camera pose** screen (under **Calibration** in
 the left navigation, at `/operator/calibration/pose`) calibrates the
 camera poses: you move a printed ChArUco board through the cameras' views,
 and the server computes where each camera is. The setup checklist's
@@ -221,23 +211,20 @@ identity pose at its first start.
 
 The screen needs the [operator role](#the-operator-role). With it, you can
 calibrate a missing pose although the package sets
-`calibration.autocalibrate: false`. Up to poc.10, calibrate a missing pose
-on the server instead; see
-[Camera pose calibration](/docs/server/camera-calibration).
+`calibration.autocalibrate: false`.
 
 Before you start, print the board the screen describes, and fix it to
 something rigid and flat. The screen names it, for example `ChArUco board:
 4 × 6 squares, 105 mm squares, 79 mm markers, dictionary DICT_4X4_50.`
-(the default from v0.1.4; see
+(the default; see
 [Calibration board](/docs/getting-started/install-package#calibration-board)).
-From v0.1.4 the screen draws that board and offers **Download board (SVG,
+The screen draws that board and offers **Download board (SVG,
 print at 100 %)**, with `Print at 100 % and check one square measures
-105 mm.` Print the file at 100 % and measure one square. Up to v0.1.3 the
-screen shows only a diagram of the squares. See
+105 mm.` Print the file at 100 % and measure one square. See
 [Camera pose calibration](/docs/server/camera-calibration) for how to
 print the board from the server. You need one person to move the board.
 
-From v0.1.6 the board can also change while the server runs: edit
+The board can also change while the server runs: edit
 `calibration.board` in `live.yaml` and run `sudo systemctl reload
 orbbec-streamer`, or set it on the console's **Board** screen (below). The committed pose stays
 valid; a run already going keeps the board it started with. If the
@@ -269,15 +256,14 @@ restart](/docs/server/camera-calibration#reload-the-board-without-a-restart).
    tells you what to do next, for example `Show the board to Camera 2.` or
    `Hold the board where Camera 2 and a neighbouring camera both see it.`
 
-   From v0.1.6 each tile shows the camera's live colour image, with the
+   Each tile shows the camera's live colour image, with the
    board corners and marker outlines the server detected drawn on it, and
    a **Board** line: `Board seen (38 corners)` or `Board not seen`. The
    tile's title adds the detection rate, for example `Detection 15 Hz`.
    Watch for `Board seen` on at least two cameras at once where they
-   overlap. Up to v0.1.5 a tile shows a still image with the corners as
-   dots.
+   overlap.
 
-   From v0.1.6 the server keeps a view by itself once the board has been
+   The server keeps a view by itself once the board has been
    still for about 0.3 s. Before the next view, move the board at least
    2 cm or turn it at least 3°, and vary its distance, tilt (15° to 45°
    works well) and place in the image: views that repeat an earlier pose
@@ -303,7 +289,7 @@ restart](/docs/server/camera-calibration#reload-the-board-without-a-restart).
 
 7. Select **Leave setup**.
 
-From v0.1.6 the server solves all poses together and checks them against
+The server solves all poses together and checks them against
 its targets. The screen's **Quality** section shows the figures of the
 last solve attempt, the last run and the **Committed poses**:
 **Reprojection error**, **Depth residual** and **Observations**, a **Per
@@ -335,12 +321,11 @@ both cases the previous pose stays in force.
 | **The run ended** with `The setup lock is no longer yours.`                                    | Your lease ended or another session took the lock over. Nothing was committed.                                                                                                                               |
 | `Capture stopped. Start capture, then start again.`                                            | The cameras closed during the run. Nothing was committed.                                                                                                                                                    |
 | `This server needs an operator to start camera-pose calibration. …`                            | The session doesn't have the operator role, and `calibration.autocalibrate` is `false`. Open the console on the server PC, or calibrate on the server.                                                       |
-| `This server does not report board guidance. …`                                                | A server older than poc.11. Move the board through every camera's view; only the counts are shown.                                                                                                           |
 | `Live images before setup completes are sent to operator sessions only. …`                     | The run belongs to a viewer session. Place the board by the counts and the coverage grid.                                                                                                                    |
 
 ### Pose drift and Auto-calibrate (no board) [#pose-drift-and-auto-calibrate-no-board]
 
-From v0.1.7 the **Camera pose** screen also watches whether the cameras
+The **Camera pose** screen also watches whether the cameras
 have moved since the last calibration. Both features were tested in
 simulation only, not yet on the real rig.
 
@@ -361,7 +346,7 @@ simulation only, not yet on the real rig.
 
 ## Set the calibration board [#set-the-calibration-board]
 
-From v0.1.6 the **Board** screen (under **Calibration** in the left
+The **Board** screen (under **Calibration** in the left
 navigation, at `/operator/calibration/board`) shows the board the server
 expects: **Type**, **Squares**, **Square size**, **Marker size**,
 **Dictionary**, **Top-left square**, **Marker ids**, **Revision** and
@@ -388,7 +373,7 @@ shows **Board not applied** with the reason and what to do. See
 
 ## Measure the floor [#measure-the-floor]
 
-From v0.1.6 the **Floor** screen (under **Calibration**, at
+The **Floor** screen (under **Calibration**, at
 `/operator/calibration/floor`) measures the floor from the depth of the
 running cameras, so that the scene stands level. The setup checklist has
 it as an optional step after **Calibration**, with **Skip: no floor
@@ -422,7 +407,7 @@ client's setup workspace has the same measurement; see
 
 ## Take over the setup lock [#take-over-the-setup-lock]
 
-From poc.9, an operator session can take the setup lock from another
+An operator session can take the setup lock from another
 session. Only one session holds the lock, and it blocks everyone else's
 changes.
 
@@ -444,11 +429,7 @@ until it expires.`
 
 ## Change sensor settings and the stream profile [#change-sensor-settings-and-the-stream-profile]
 
-> **Known issue in v0.1.2, v0.1.3 and v0.1.4:** with person segmentation on (the default), only
-> the 640×576 depth profiles are available. Other sizes need
-> `mask.backend: fill_all`, which turns segmentation off.
-
-From poc.9, the left navigation lists three more screens. They are for
+The left navigation lists three more screens. They are for
 [operator sessions](#the-operator-role); a viewer sees `Colour settings are
 visible to operators only. Open the console on the server machine.` (and
 the same for depth), or `Profiles are visible to operators only. Open the
@@ -512,7 +493,7 @@ state instead of controls.
 
 ## Watch the live preview [#watch-the-live-preview]
 
-From poc.7, **Preview** in the left navigation (`/operator/preview`) shows
+**Preview** in the left navigation (`/operator/preview`) shows
 the server's live video. It only watches: it changes nothing on the
 server. It opens its own video connection, so the console's status and
 controls work without it.
@@ -522,11 +503,11 @@ controls work without it.
   or a preview you leave, keeps its stream for 15 seconds, then closes it;
   coming back within 15 seconds reuses it. Hiding the browser tab ends
   that wait at once. While the tab is hidden the preview pauses and reads
-  **Paused while this tab is hidden**. From poc.8, when you come back to the
+  **Paused while this tab is hidden**. When you come back to the
   preview, or it reconnects, with cameras still hidden, it opens only the
   shown cameras' streams. It remembers hidden cameras until you reload the page.
 * The table below the view shows each camera's stream statistics, once a
-  second. From v0.1.7 the line under it also shows the end-to-end
+  second. The line under it also shows the end-to-end
   latency, capture to screen: `End-to-end N ms (p95 N ms)`, or
   `End-to-end: measuring…` at first.
 
@@ -540,30 +521,27 @@ test pattern, not a camera, and the version badge reads `v0.0.0-dev`.*
 The preview needs a server that is streaming. Otherwise it reads, for
 example, **No preview while streaming is off**.
 
-From v0.1.0-poc.10, an operator session also gets a preview while the server
+An operator session also gets a preview while the server
 needs setup, before the camera poses are committed. It reads **Uncalibrated
 preview · foreground only · each camera is drawn in its own frame, so clouds
 do not line up yet**. Until the first-run segmentation engine is ready it
 adds **Whole scene may be shown until the foreground engine is ready.**
-Viewer sessions, and the client, keep waiting for the committed pose; up to
-poc.9 the console then reads **No preview yet. This server is not set up.** A tile that has no picture yet reads
+Viewer sessions, and the client, keep waiting for the committed pose. A tile that has no picture yet reads
 **Waiting for first frame**. The preview needs WebGPU and an HEVC decoder,
 as the client does; how much CPU decoding takes depends on the PC (see
-[Check your browser](/docs/client/browser-requirements)). From v0.1.3, if
+[Check your browser](/docs/client/browser-requirements)). If
 WebGPU runs only in software or fails at its first frame, the preview draws
-with WebGL2 and shows an amber notice with a **What to do** link. From
-v0.1.4 WebGL2 blends overlapping cameras; it turns blending off where it
+with WebGL2 and shows an amber notice with a **What to do** link. WebGL2 blends overlapping cameras; it turns blending off where it
 can't work well (software drawing, no 16-bit float targets, or too slow),
 and in the client **Blend anyway** in the **View** section forces it; see
 [When blending turns itself off](/docs/client/viewer#when-blending-turns-itself-off).
-v0.1.3 draws plain points. It shows one too if the GPU stops while you watch and doesn't
+It shows one too if the GPU stops while you watch and doesn't
 recover. See
 [When WebGPU can't draw](/docs/client/browser-requirements#when-webgpu-cant-draw).
 
 ## The setup checklist [#the-setup-checklist]
 
-From v0.1.6, the **Setup checklist** has six steps (five up to v0.1.5,
-without **Floor**). Each shows the state of one part of the setup:
+The **Setup checklist** has six steps. Each shows the state of one part of the setup:
 
 | Step            | What it checks                                                                                                     |
 | --------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -575,21 +553,17 @@ without **Floor**). Each shows the state of one part of the setup:
 | **Live**        | Streams are available.                                                                                             |
 
 The License step is hidden in this release. Apart from the camera-pose
-screen in the **Calibration** step (from poc.11), the checklist only moves
+screen in the **Calibration** step, the checklist only moves
 between steps; it doesn't set anything itself. Change settings on the
-screens above. Up to poc.10, calibrate camera poses on the server; see
-[Camera pose calibration](/docs/server/camera-calibration).
+screens above.
 
 ## Cameras closed [#cameras-closed]
 
-From poc.9, the server can run with its cameras closed: after it starts,
-they stay closed until a client asks the server to open them. From
-v0.1.0-poc.10 the install starts the server this way (see
+After it starts, the server's cameras stay closed until a client asks the
+server to open them. The install starts the server this way (see
 [Install the release package](/docs/getting-started/install-package#wait-for-the-first-start)).
-
-From v0.1.0-poc.10, the console opens and closes the cameras itself. Up to
-poc.9, use **Start cameras** on the server's card in the
-[client](/docs/client/server-card).
+The console opens and closes the cameras itself; the server's card in the
+[client](/docs/client/server-card) has the same button.
 
 * **Start cameras** is on **Overview**, **Cameras & sync** and the
   checklist's **Cameras** step while the cameras are closed or failed to
@@ -624,10 +598,9 @@ that information yet. Each row names the protocol change it waits for.
 | Camera model, serial, firmware and USB link | Protocol change 0027 |
 | License state and activation                | Protocol change 0031 |
 
-From v0.1.0-poc.10, the server sends hardware sync status (protocol change
+The server sends hardware sync status (protocol change
 0029\), setup task progress such as the first-run engine build (0032), and
-the preview while it needs setup (0030), so the console shows them. A
-server older than poc.10 shows them as **Not reported**.
+the preview while it needs setup (0030), so the console shows them.
 
 ## Connect by address instead [#connect-by-address-instead]
 
@@ -655,16 +628,16 @@ the package). After a rotation, enter the new hash, or use discovery.
 
 ## Troubleshooting [#troubleshooting]
 
-| Symptom                                                                                   | Cause and fix                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The page doesn't load at all                                                              | The web service isn't running. Run `sudo systemctl status orbbec-streamer-web` and `journalctl -u orbbec-streamer-web`.                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| **Connecting to the server** for more than 10 seconds                                     | The gateway isn't up. Up to poc.9 that is usually because no camera is active yet: connect a camera. Check `journalctl -u orbbec-streamer -f`. The console keeps retrying by itself.                                                                                                                                                                                                                                                                                                                                                               |
-| **Can't reach the OrbbecStreamer server**                                                 | The first connection failed. Most likely the server isn't running: from poc.10 the install starts it, but it may have been stopped or failed. On the server PC, run `sudo systemctl start orbbec-streamer` (or start it from the [terminal console](/docs/operator/terminal-console)) and connect a camera. The console only shows these commands, with **Copy**; it never starts anything. It retries by itself and connects once the server is up; **Retry now** tries at once. If the server is running, check `journalctl -u orbbec-streamer`. |
-| **Connection lost** with **Retrying in … s**                                              | The server restarted or went away. Wait; the console reconnects by itself. Values shown meanwhile are from the time on the **Values as of** chip.                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **Connection lost** and **It is not retried automatically**                               | The address or certificate hash is wrong. Fix it with **Change server**, then select **Retry now**.                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| **This console does not match the server**                                                | The page is from another version than the server. Select **Reload**.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| **The server closed the session**                                                         | A bug in the console or the server. Select **Copy details**, then **Reload**, and report the copied text if it repeats.                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| **No cameras reported**                                                                   | The server sees no camera. Check the USB 3 cable and `journalctl -u orbbec-streamer`, then select **Refresh**.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| The console opens as **Opened as viewer** on the server PC                                | The page's address isn't a console origin, or `serving.console_origins` is missing from a `live.yaml` you kept from an older version. See [The operator role](#the-operator-role) and [Upgrade](/docs/getting-started/install-package#upgrade).                                                                                                                                                                                                                                                                                                    |
-| Sensor and profile screens read `Cameras are closed. Start the cameras to see them here.` | The cameras are closed (from poc.9). Select **Start cameras** on **Overview** (from poc.10), or on the server's card in the [client](/docs/client/server-card).                                                                                                                                                                                                                                                                                                                                                                                    |
-| It doesn't work from another computer                                                     | Expected: the console opens on the server PC only. From v0.1.6 other computers get `404` even with LAN viewers on; up to v0.1.5 they could open it as a viewer. Other computers can view the cameras; see [Remote viewers on the LAN](/docs/getting-started/install-package#remote-viewers-on-the-lan).                                                                                                                                                                                                                                            |
+| Symptom                                                                                   | Cause and fix                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The page doesn't load at all                                                              | The web service isn't running. Run `sudo systemctl status orbbec-streamer-web` and `journalctl -u orbbec-streamer-web`.                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Connecting to the server** for more than 10 seconds                                     | The gateway isn't up. Check `journalctl -u orbbec-streamer -f`. The console keeps retrying by itself.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Can't reach the OrbbecStreamer server**                                                 | The first connection failed. Most likely the server isn't running: the install starts it, but it may have been stopped or failed. On the server PC, run `sudo systemctl start orbbec-streamer` (or start it from the [terminal console](/docs/operator/terminal-console)) and connect a camera. The console only shows these commands, with **Copy**; it never starts anything. It retries by itself and connects once the server is up; **Retry now** tries at once. If the server is running, check `journalctl -u orbbec-streamer`. |
+| **Connection lost** with **Retrying in … s**                                              | The server restarted or went away. Wait; the console reconnects by itself. Values shown meanwhile are from the time on the **Values as of** chip.                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Connection lost** and **It is not retried automatically**                               | The address or certificate hash is wrong. Fix it with **Change server**, then select **Retry now**.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **This console does not match the server**                                                | The page is from another version than the server. Select **Reload**.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **The server closed the session**                                                         | A bug in the console or the server. Select **Copy details**, then **Reload**, and report the copied text if it repeats.                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **No cameras reported**                                                                   | The server sees no camera. Check the USB 3 cable and `journalctl -u orbbec-streamer`, then select **Refresh**.                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| The console opens as **Opened as viewer** on the server PC                                | The page's address isn't a console origin, or `serving.console_origins` is missing from a `live.yaml` you kept from an older version. See [The operator role](#the-operator-role) and [Upgrade](/docs/getting-started/install-package#upgrade).                                                                                                                                                                                                                                                                                        |
+| Sensor and profile screens read `Cameras are closed. Start the cameras to see them here.` | The cameras are closed. Select **Start cameras** on **Overview**, or on the server's card in the [client](/docs/client/server-card).                                                                                                                                                                                                                                                                                                                                                                                                   |
+| It doesn't work from another computer                                                     | Expected: the console opens on the server PC only. Other computers get `404` even with LAN viewers on. Other computers can view the cameras; see [Remote viewers on the LAN](/docs/getting-started/install-package#remote-viewers-on-the-lan).                                                                                                                                                                                                                                                                                         |
