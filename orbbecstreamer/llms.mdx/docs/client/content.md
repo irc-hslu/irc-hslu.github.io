@@ -14,25 +14,23 @@ The OrbbecStreamer client is a web page that shows 3D point clouds from one or m
 | Understand a server’s status                                      | [Read a server card](/docs/client/server-card)                |
 | Orbit, pan, zoom and blend cameras                                | [Move around the 3D view](/docs/client/viewer)                |
 | View the point clouds in a headset (experimental, off by default) | [View in VR](/docs/client/view-in-vr)                         |
+| View the point clouds on a glasses-free 3D display (experimental) | [View on a 3D display](/docs/client/3d-display)               |
 | Play recorded files instead of a server                           | [Play a recording](/docs/client/playback)                     |
 | Hold a server’s setup lock                                        | [Set up a server](/docs/client/setup-workspace)               |
 | Run and commit a depth calibration                                | [Calibrate depth](/docs/client/calibration)                   |
+| Measure the floor and level a server to it                        | [Calibrate the floor](/docs/client/calibrate-floor)           |
+| Refine camera poses without a board                               | [Auto-calibrate without a board](/docs/client/auto-calibrate) |
 | Move a server for everyone                                        | [Place a server in the scene](/docs/client/placement-editing) |
 | Line up servers in your view only                                 | [Move an anchor in your view](/docs/client/world-anchors)     |
+| Show a webcam without depth                                       | [2D cameras](/docs/client/2d-cameras)                         |
+| Run a user study                                                  | [Study mode](/docs/client/study-mode)                         |
 | Look up any control, its range and default                        | [What you can tweak](/docs/client/what-you-can-tweak)         |
 
 ## What works today [#what-works-today]
 
-The client runs from a development server on your machine. Two limits apply to every page:
-
-* **No real server yet**: the capture server doesn’t accept browser connections yet. See [Serve to browsers](/docs/server/serving). Use the built-in mock server or a recording instead.
-* **No point clouds from video yet**: no browser tested so far decodes the HEVC video the servers send. See [Check your browser](/docs/client/browser-requirements).
-
-Within those limits, these work against the mock server: server cards, the setup lock, depth calibration, placement with numbers or a 3D handle, world anchors and the blend settings. These aren’t available yet:
-
-* **Camera-pose calibration**: the Camera pose section is a placeholder
-* **Network calibration**
-* **Headset (WebXR) viewing**
+* **Servers.** The client connects to capture servers over WebTransport; the server package serves the page on port 8443. The mock server and recordings work without a server.
+* **Video.** HEVC colour and depth decode with the browser's WebCodecs where it returns exact frames, otherwise with the built-in WASM decoder. See [Check your browser](/docs/client/browser-requirements).
+* **Not yet tried on hardware:** headset viewing, the 3D display and webcam (2D) servers.
 
 ## Words used on the client’s screens [#words-used-on-the-clients-screens]
 

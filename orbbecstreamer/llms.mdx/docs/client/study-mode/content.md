@@ -8,28 +8,28 @@ Study mode shows the same live scene in one of six cells and records how the ses
 
 Add them to the address. They work in the packaged build, like `?xr=1` and `?displayxr=1`.
 
-| Parameter                    | Effect                                                                                                                                                                                                                             |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `?rep=cloud`                 | 3D point cloud. The default.                                                                                                                                                                                                       |
-| `?rep=video`                 | One camera's colour from the same stream the cloud uses, on a flat quad. No points, no extra stream. See [The video cell](#the-video-cell).                                                                                        |
-| `?display=monitor`           | A normal 2D screen. The default.                                                                                                                                                                                                   |
-| `?display=hmd`               | A VR headset through WebXR. Same path as `?xr=1`. Needs a browser with `immersive-vr` and the WebGL2 engine.                                                                                                                       |
-| `?display=autostereo`        | An autostereoscopic display. Same path as `?displayxr=1`. Needs the DisplayXR Browser (`inline-3d`) and the WebGL2 engine.                                                                                                         |
-| `?study=1`                   | Study layout, answers and the session log.                                                                                                                                                                                         |
-| `?addDelayMs=120`            | Hold every decoded frame set 120 ms before it is shown. 0 to 2000.                                                                                                                                                                 |
-| `?videoCamera=cam-a`         | The capture camera that defines the view in every cell, and whose colour the video cell shows. Default: the first camera in (server id, bundle id, camera id) order. A name no connected server has stops the cell with a message. |
-| `?angle=20`                  | Monitor only: the vertical visual angle the camera image occupies on the screen, in degrees, 2 to 120. Default 20.                                                                                                                 |
-| `?screenCm=69`               | Monitor only: diagonal of the screen in centimetres, 10 to 1000. Default 60; the log says when it was assumed.                                                                                                                     |
-| `?viewCm=60`                 | Monitor only: eye to screen distance in centimetres, 10 to 1000. Default 60.                                                                                                                                                       |
-| `?orbitDeg=30`               | Orbit limit around the start in degrees, 0 to 90. Default 30.                                                                                                                                                                      |
-| `?freezeTimeoutS=20`         | Seconds to wait for the view to start (every configured server holding a bundle, or the `?videoCamera=` camera appearing), 1 to 600. Default 20.                                                                                   |
-| `?targetM=2`                 | Depth of the orbit target, of the video quad and of the 3D display's zero parallax, in metres, 0.3 to 10. Default 2 (a person standing in front of the camera).                                                                    |
-| `?clip=lab-2`                | A free-text label for the scene or clip. Written to the log and to every response; the analysis joins the correct answers from its own clip table.                                                                                 |
-| `?pid=P07`                   | The participant id: 1 to 64 characters of `A-Z a-z 0-9 _ -`. Written to the log. Anything else stops the cell with a message.                                                                                                      |
-| `?task=nearer,marker,rating` | Which answers are asked, a comma list. Default `nearer,rating`.                                                                                                                                                                    |
-| `?q=acr,comfort`             | The rating questions, a comma list of `acr` (Overall quality, Bad to Excellent), `comfort` or `realism`. Default `acr`. An unknown key stops the cell.                                                                             |
-| `?block=B2`                  | A block label, 1 to 32 characters. Written to the log and to every response.                                                                                                                                                       |
-| `?practice=1`                | Marks the session as practice. Written to the log and to every response.                                                                                                                                                           |
+| Parameter                        | Effect                                                                                                                                                                                                                             |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `?rep=cloud`                     | 3D point cloud. The default.                                                                                                                                                                                                       |
+| `?rep=video`                     | One camera's colour from the same stream the cloud uses, on a flat quad. No points, no extra stream. See [The video cell](#the-video-cell).                                                                                        |
+| `?display=monitor`               | A normal 2D screen. The default.                                                                                                                                                                                                   |
+| `?display=hmd`                   | A VR headset through WebXR. Same path as `?xr=1`. Needs a browser with `immersive-vr` and the WebGL2 engine.                                                                                                                       |
+| `?display=autostereo`            | An autostereoscopic display. Same path as `?displayxr=1`. Needs the DisplayXR Browser (`inline-3d`) and the WebGL2 engine.                                                                                                         |
+| `?study=1`                       | Study layout, answers and the session log.                                                                                                                                                                                         |
+| `?addDelayMs=120`                | Hold every decoded frame set 120 ms before it is shown. 0 to 2000.                                                                                                                                                                 |
+| `?videoCamera=cam-a`             | The capture camera that defines the view in every cell, and whose colour the video cell shows. Default: the first camera in (server id, bundle id, camera id) order. A name no connected server has stops the cell with a message. |
+| `?angle=20`                      | Monitor only: the vertical visual angle the camera image occupies on the screen, in degrees, 2 to 120. Default 20.                                                                                                                 |
+| `?screenCm=69`                   | Monitor only: diagonal of the screen in centimetres, 10 to 1000. Default 60; the log says when it was assumed.                                                                                                                     |
+| `?viewCm=60`                     | Monitor only: eye to screen distance in centimetres, 10 to 1000. Default 60.                                                                                                                                                       |
+| `?orbitDeg=30`                   | Orbit limit around the start in degrees, 0 to 90. Default 30.                                                                                                                                                                      |
+| `?freezeTimeoutS=20`             | Seconds to wait for the view to start (every configured server holding a bundle, or the `?videoCamera=` camera appearing), 1 to 600. Default 20.                                                                                   |
+| `?targetM=2`                     | Depth of the orbit target, of the video quad and of the 3D display's zero parallax, in metres, 0.3 to 10. Default 2 (a person standing in front of the camera).                                                                    |
+| `?clip=lab-2`                    | A free-text label for the scene or clip. Written to the log and to every response; the analysis joins the correct answers from its own clip table.                                                                                 |
+| `?pid=P07`                       | The participant id: 1 to 64 characters of `A-Z a-z 0-9 _ -`. Written to the log. Anything else stops the cell with a message.                                                                                                      |
+| `?task=nearer,marker,rating,ssq` | Which answers are asked, a comma list. Default `nearer,rating`. `ssq` is the Simulator Sickness Questionnaire and cannot be combined with another task.                                                                            |
+| `?q=acr,comfort`                 | The rating questions, a comma list of `acr` (Overall quality, Bad to Excellent), `comfort` or `realism`. Default `acr`. An unknown key stops the cell.                                                                             |
+| `?block=B2`                      | A block label, 1 to 32 characters. Written to the log and to every response.                                                                                                                                                       |
+| `?practice=1`                    | Marks the session as practice. Written to the log and to every response.                                                                                                                                                           |
 
 If you give `rep` or `display`, that cell alone decides which view runs: `?display=monitor&xr=1` does not start VR. Without both, `?xr=1` and `?displayxr=1` work as before.
 
@@ -96,7 +96,8 @@ Both questions are plain buttons and radio buttons, so the mouse and the keyboar
 
 * **Which is nearer?** (`nearer`) `A` or `B`. A second press within 300 ms of the last answer is ignored (key repeat, double click).
 * **Which marker?** (`marker`) Five buttons, 1 to 5. Same repeat and 300 ms rules.
-* **Rating** (`rating`) One 5-point group per question in `?q=`, each with its own **Submit**. `acr` is the ITU-T P.910 Absolute Category Rating scale: 1 Bad, 2 Poor, 3 Fair, 4 Good, 5 Excellent, under "Overall quality". Choosing a number only selects it; **Submit** records it, so arrow-keying through the numbers logs nothing.
+* **SSQ** (`ssq`) The Simulator Sickness Questionnaire (Kennedy et al. 1993), asked before and after each display block on its own page (`?study=1&task=ssq`): no view, no full screen, no wait for the camera. 16 symptoms, each None, Slight, Moderate or Severe (0 to 3). **Submit** is enabled when all 16 are answered; it records 16 responses in item order (`question` is the item key, for example `fatigue`, `nausea`) and the form is then closed. `rtMs` is the time since the page started.
+* **Rating** (`rating`) One 5-point group per question in `?q=`, each with its own **Submit**. `acr` is the ITU-T P.910 Absolute Category Rating scale: 1 Bad, 2 Poor, 3 Fair, 4 Good, 5 Excellent, under "Overall quality". Choosing a number only selects it; **Submit** records it, so arrow-keying through the numbers logs nothing. After **Submit** the selection clears, so the next clip starts without an answer.
 
 The participant view never shows the clip, block, practice flag or participant id.
 
@@ -106,7 +107,7 @@ Every answer is one response with a sequence number (1, 2, 3...), the time, the 
 
 **Download session log** writes a JSON file named `orbbec-study-<rep>-<display>-<start time>.json`. In a development build, `window.__orbbec.studyLog()` returns the same object. Every ring below is bounded and keeps the newest rows; the `overwritten` and `droppedResponses` fields count what was lost.
 
-Top level (`schemaVersion` is `2`; it changes when a field changes meaning):
+Top level (`schemaVersion` is `3`; it changes when a field changes meaning):
 
 | Field                                               | Meaning                                                                                                                                                                                                                                                                                                                                                                    |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -188,16 +189,31 @@ One row per answer:
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `t`, `seq`                          | Time (`performance.now()` ms) and sequence number.                                                                  |
 | `cell`, `clip`, `block`, `practice` | As in the top level (`clip`, `block` may be `null`).                                                                |
-| `kind`, `value`                     | `nearer` (`A` or `B`), `marker` (1 to 5) or `rating` (1 to 5).                                                      |
-| `question`                          | The question key for `rating`, else `null`.                                                                         |
+| `kind`, `value`                     | `nearer` (`A` or `B`), `marker` (1 to 5), `rating` (1 to 5) or `ssq` (0 to 3).                                      |
+| `question`                          | The question key for `rating` or the item key for `ssq`, else `null`.                                               |
 | `trialStartMs`, `rtMs`              | The `trial-start` time and `t - trialStartMs`. An answer before the trial started is refused, so neither is `null`. |
 
-A clip cannot change inside a page, so there is one `trial-start` per session; load a new `?clip=` for a new trial. The correct answer is not in the log; join it from your clip table by `clip`.
+The client sees one `trial-start` per page. When the server switches replay clips inside the page, the analysis assigns each answer to its clip and counts `rtMs` from that clip's first shown frame (see [Running a session](#running-a-session)). The correct answer is not in the log; join it from your clip table by clip id.
 
 ## Log schema changes [#log-schema-changes]
 
+* **v3.** New: kind `ssq` (`value` 0 to 3, `question` the item key; allowed without `trial-start`, `trialStartMs` is the page start). The rating selection clears after Submit.
 * **v2.** New: `pid`, `block`, `practice`, `tasks`, `questions` (top level), the `trial-start` event, and `question`, `block`, `practice`, `trialStartMs`, `rtMs` on each response. Changed: `kind` can be `marker`; `question` (the rating text) is replaced by `questions` (keys), and `?q=` takes keys, not free text.
 * **v1.** First version.
+
+## Running a session [#running-a-session]
+
+Two scripts in `client/scripts/study/` (Node 22, no install):
+
+1. **Plan.** `node plan.mjs --pid P07 --n 7 --base https://<server-hostname>.local:8443/ --delays delays.json --screen-cm 69` prints the pages of participant 7 as a checklist. The displays come in blocks, ordered by participant (all 6 orders of the 3 displays). Inside a block the two representations alternate, and the starting one flips every 6 participants, so 12 participants cover every combination. Each block is an SSQ page, the two cells and another SSQ page, with a 2 min break after the headset block. `delays.json` maps a cell to its added delay, for example `{ "video-monitor": 40 }`. A cell it leaves out gets 0 ms and is named at the top.
+2. **Run.** Open each page in turn and press **Download session log** at the end of each one. Inside a cell page the server switches the replay clips; the page stays open.
+3. **Collect.** `node collect.mjs --logs <folder of logs> --server-log <server frame log> --out <folder>` writes:
+
+   * `sessions.csv`: one row per page, with its duration, response count, frames shown, capture-to-present p50 and p95 (median over the 1 Hz samples), stalls, drops and why it stopped.
+   * `responses.csv`: one row per answer. With `--server-log`, the clip comes from the server's `clipId` for the frame shown at the time of the answer, and `rtMs` counts from that clip's first frame on this screen (`rtFrom` `server-clip`). Without it, `rtMs` comes from the page (`rtFrom` `page`).
+   * `ssq.csv`: the SSQ scores per page (nausea, oculomotor, disorientation and total, with the Kennedy weights).
+
+   The join matches each frame's bundle and capture time to the server frame log, as in [Latency](/docs/client/developer/latency).
 
 ## The latency probe [#the-latency-probe]
 
@@ -214,7 +230,7 @@ The headset cells run as PC VR: a Quest 3 over Meta Quest Link or Air Link, and 
 
 Chrome reports the controllers as `oculus-touch`.
 
-A second PC on the LAN needs no Chrome flag with server 0.1.8 or later. We have not verified that on our lab network yet.
+Until the next release, a second PC on the LAN needs the Chrome flag in [Remote viewers on the LAN](/docs/getting-started/install-package#remote-viewers-on-the-lan).
 
 ### Dry run without a headset [#dry-run-without-a-headset]
 

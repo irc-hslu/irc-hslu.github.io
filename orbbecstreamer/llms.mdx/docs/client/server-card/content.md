@@ -123,7 +123,6 @@ A spinner and a few words appear under the title while the card waits for someth
 
 * **The card says `Cameras closed` and shows no video**: select **Start cameras**. If the button is off and says the lock is held, ask the holder to release it. The server refuses to start a calibration while its cameras are off, so start them before you set up.
 * **`Camera start failed`**: read the reason on the card, check the cable and power of the camera it names, then select **Start cameras** again.
-* **A server older than this client shows no `Cameras closed` chip**: its cameras are always open. **Start cameras** is off with `this server does not report its cameras`.
 * **The card says Viewer and Set up is off** (`needs the operator role (open on the server machine)`): setup and placement need the operator role. The server gives it only to a page opened on the server machine from the console address in the server's configuration.
   * On any other machine the role line reads **Role: Viewer · setup and placement need the operator role (open on the server machine)**, and **Set up**, **Acquire lock** and **Edit** are off.
   * On the server machine it reads **Role: Operator**.
