@@ -141,6 +141,15 @@ debug/live/
 * Recordings run at the stream rate.
 * Recordings are closed at shutdown; stop the server with a signal, never `kill -9`.
 
+With `record_gpu_inputs` the folder also holds the replay data (see [Record and replay a session](#record-and-replay-a-session)):
+
+```text
+debug/live/
+  replay.json                       cameras (serials, intrinsics, extrinsics), streams, recorded rate
+  cam0/frames.jsonl                 one line per recorded frame set: frame set number, capture time (ns)
+  state/                            camera-pose.json, placement.json, floor.json, depth-quantization.json
+```
+
 ### The recording manifest [#the-recording-manifest]
 
 `manifest.json` lets a reader play the raw `.hevc` files without the server. It follows protocol change 0038 (status: proposed, so the format can still change).
@@ -177,6 +186,24 @@ The manifest is written with the raw `.hevc` output only, not with `locally_deco
 A recording can only start at an IDR, so `debug_recording.record_gpu_outputs` is refused with `encoding.gop_length: 0`. A bundle waits up to one `gop_length` for its next IDR. After two GOPs without one the log warns.
 
 A recording that starts before the setup state exists waits for it, and those frame sets are not recorded. If the setup state never appears, no `manifest.json` is written and the log says so.
+
+## Record and replay a session [#record-and-replay-a-session]
+
+A recording made with `debug_recording.record_gpu_inputs` can be played back through the normal live pipeline, so every participant of a study gets the same pictures, the same geometry and the same timing, with no camera connected.
+
+**Record.** On the rig, set `debug_recording.record_gpu_inputs: true` (and a `directory`), run the session and stop the server with a signal. The recording holds the lossless frames, the capture time of every frame, each camera's serial, intrinsics and colour-to-depth extrinsic, the stream settings, and a copy of the committed calibration, placement, floor and depth quantization files as they were when recording started. Calibrate and place the rig before you start recording. The frames are those entering GPU processing, after the capture-to-stream rate decimation, so a replay runs at the stream rate. A recording without `replay.json` (made by an older server) cannot be replayed; record it again.
+
+**Replay.** Copy the config the recording was made with, set `vendor: "file"` on every camera (keep `id`, `serial_number` and `role`) and add:
+
+```yaml
+replay:
+  directory: "debug/study-1"
+  loop: true
+```
+
+Then run it like any live config: `./build/dev-relwithdebinfo/orbbec_streamer --live config/study.yaml`. Each camera plays its files on the steady clock with the recorded time between frames, all from one start, so the cross-camera skew is the recorded one. Capture timestamps are set to the replay's own clock and the recorded time is kept in the frame set. A replayed frame enters the pipeline when it is emitted, so the camera-side delay of a live run (about 70 ms at 30 fps capture, `capture->sdk`) is absent: `capture->handoff` reads about 2–3 ms instead of about 75 ms, and a viewer sees the replay that much earlier than it would see a live scene. A frame the recorder had dropped is still a gap. Colour is already aligned to depth, so alignment is not repeated, and camera-pose calibration from the board needs the native colour image, which a recording does not hold: place and commit the calibration on the rig before recording. Encoder settings (`encoding.bitrate_bps`, the GPU, the mask backend) come from the replay config, so set them the same for every participant.
+
+At start the replay copies `<directory>/state/` to a fresh folder next to the recording (`replay.state_directory`) and works on the copy, so a calibration or placement committed during a replay never changes the recording and every run starts from the same state.
 
 ## Stop the server [#stop-the-server]
 
