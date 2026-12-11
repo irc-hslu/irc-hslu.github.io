@@ -8261,9 +8261,9 @@ With `record_gpu_inputs` the recording also holds what [`replay`](#replay) needs
 
 Study telemetry, off by default. The console statistics need no key; see [Read the telemetry](./telemetry).
 
-| Key              | Type | Default     | Description                                                                                                                                                                                                                                 |
-| ---------------- | ---- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `frame_log_path` | path | empty (off) | Write one JSON line per encoded bundle at the hand-off to serving; format in [Per-frame log](./telemetry#per-frame-log). Requires `encoding.enabled: true`. The file is appended to and its directory must exist; both are checked at load. |
+| Key              | Type | Default     | Description                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------- | ---- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `frame_log_path` | path | empty (off) | Write one JSON line per encoded bundle at the hand-off to serving; format in [Per-frame log](./telemetry#per-frame-log). Requires `encoding.enabled: true`. The file is appended to and its directory must exist; both are checked at load. `${NAME}` is replaced by the environment variable `NAME` (unset or empty: refused), e.g. a session id in the path. |
 
 ### `replay` [#replay]
 
@@ -8272,10 +8272,20 @@ Plays a recording as the cameras, for repeatable runs (a user study where every 
 | Key               | Type | Default                                    | Description                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------- | ---- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `directory`       | path | empty                                      | A recording made with `debug_recording.record_gpu_inputs`; it holds `replay.json`. Required when the cameras are `file`, refused otherwise.                                                                                                                                                                                                                                                      |
+| `clips`           | map  | empty                                      | A playlist: clip id → recording directory, in file order. Ids are `[A-Za-z0-9_-]`, 1 to 64 characters (`directory`, `loop`, `state_directory` and `initial_clip` cannot be ids). Exclusive with `directory`; every clip must be the same rig as `initial_clip` (cameras, serials, stream sizes, rate). Switching: [Study clips](./running#study-clips).                                          |
+| `initial_clip`    | id   | the first clip                             | The clip that plays at start. Needs `clips`.                                                                                                                                                                                                                                                                                                                                                     |
 | `loop`            | bool | `false`                                    | At the end of the recording start again. The timeline, the frame numbers and the device frame indices keep increasing. Without it the cameras stop sending at the end of the recording; the rig then reports a batch stall about 5 s later and capture goes `failed` (the server stays up with `serving` on and exits with code 1 without it). Use `loop` for a run that must not end by itself. |
 | `state_directory` | path | `<directory>.replay-state-<UTC timestamp>` | Where the run's working copy of `<directory>/state/` goes. Must be absent or empty, and not inside the recording (the server refuses it). `debug_recording.directory` inside the recording is refused when recording is on, and otherwise (it only receives `setup.json`) moved into this folder.                                                                                                |
 
+`directory` alone is the one clip `default`. With `clips`, the initial clip's recording decides what follows, and the working copy of its `state/` is the state of the whole run.
+
 With `replay.directory` set, the recording decides the stream sizes, `streams.alignment`, the capture and stream rate (the recorded frames are at the stream rate), and the files `calibration.camera_pose_path`, `calibration.placement_path`, `calibration.floor_path` and `encoding.depth.quantization_profile_path` (a working copy of `<directory>/state/`; the recording is never written). `run.stream_profile_path` is ignored. `encoding.bitrate_bps` and the other encoder keys stay yours.
+
+### `study` [#study]
+
+| Key            | Type        | Default     | Description                                                                                                                                                                                                                |
+| -------------- | ----------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin_listen` | `host:port` | empty (off) | The study admin endpoint that switches the replay clip, see [Study clips](./running#study-clips). The host must be loopback (`127.x.x.x`, `localhost` or `[::1]`); anything else is refused at load. Needs `file` cameras. |
 
 ### `serving` [#serving]
 
@@ -11150,6 +11160,37 @@ Then run it like any live config: `./build/dev-relwithdebinfo/orbbec_streamer --
 
 At start the replay copies `<directory>/state/` to a fresh folder next to the recording (`replay.state_directory`) and works on the copy, so a calibration or placement committed during a replay never changes the recording and every run starts from the same state.
 
+### Study clips [#study-clips]
+
+A playlist replaces `replay.directory` when one run must show several recordings and the experimenter picks which, without clients reconnecting. The preset is `config/study/study.yaml`.
+
+```yaml
+replay:
+  clips:                      # id -> recording directory; ids are [A-Za-z0-9_-], 1 to 64 characters
+    clip-a: "/data/clips/clip-a"
+    clip-b: "/data/clips/clip-b"
+  initial_clip: "clip-a"      # default: the first
+  loop: true
+study:
+  admin_listen: "127.0.0.1:8099"   # loopback only; refused otherwise
+```
+
+All clips must be the same rig as the initial one (cameras, serials and order, stream sizes, stored image sizes, rate); the server refuses the config otherwise, before anything starts. Switch with the loopback admin endpoint:
+
+```bash
+curl -s -X POST -H 'Content-Type: application/json' -d '{"id":"clip-b"}' http://127.0.0.1:8099/study/clip
+# {"clipSeq":2,"id":"clip-b"}      (optional "loop": true|false for this and later clips)
+curl -s http://127.0.0.1:8099/study/clip    # the current {"clipSeq","id"}
+```
+
+An unknown id is `404`, a wrong method `405`, a body over 1 KiB `413`, anything that is not `{"id": string}` as JSON `400`, a request without `Content-Type: application/json` `415`, a `Host` that is not loopback `403`. The answers and the log name only the id and the sequence number, never a path or anything about what the clip shows. There is no authentication; the listener is loopback.
+
+A switch opens the new clip's files first, then every camera changes clip at the same frame boundary, about 250 ms later. The new clip starts from its first frame on a fresh timeline origin, the frame set numbers keep increasing (the wire stays monotonic), and the first bundle of the new clip is a keyframe on colour and depth. Sessions stay connected. A second selection within about 90 to 160 ms of the first (depending on the frame rate), before any camera has switched, replaces it: the cameras go straight to the second clip, and `clipSeq` still counts both selections (it skips a number). Selections are at least one frame interval apart otherwise.
+
+Use `loop: true` for a run the experimenter steers. When a non-looping clip has ended its cameras are stopped; a `POST` then still answers `200`, but the clip plays only after the capture restarts. `telemetry.frame_log_path` records which clip every bundle came from and when each switch took effect: [Per-frame log](./telemetry#per-frame-log).
+
+The admin connection is bounded: each request has 2 seconds, so an idle or stalled client never blocks the endpoint for longer.
+
 ## Stop the server [#stop-the-server]
 
 1. Press `Ctrl+C`, or from another terminal:
@@ -12268,11 +12309,14 @@ Set `telemetry.frame_log_path` (see [Configuration](./configuration#telemetry)) 
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `frameSetNumber`, `captureTimestampUs`                       | Exactly the values on the wire for this bundle (wire-format §4). Join a client log on them.                                                                                                                                                                                                                                                          |
 | `stream`                                                     | Bundle stream id (`multicam` when concatenated, else the camera id).                                                                                                                                                                                                                                                                                 |
+| `clipId`, `clipSeq`                                          | Replay playlist only (absent otherwise): the clip this bundle's frames came from and its sequence number (1 for the initial clip, +1 per switch). A bundle that straddles a switch carries the newer clip.                                                                                                                                           |
 | `cameras[]`                                                  | Per camera: `id`, raw `frameSetNumber`, `captureSteadyNs` (its capture timestamp as steady-clock ns), `sourceTimestampNs` (replay only: the capture time the frame had when it was recorded, on the recording run's clock) and `stamps` (`depthReceived`, `colorReceived`, `sdkReceived`, `sdkDelivered`, `aligned`).                                |
 | `stamps`                                                     | Batch stamps, steady-clock ns, absent when not stamped: `firstCameraAligned`, `batched`, `uploadDequeued`, `uploadSubmitted`, `processingDequeued`, `processingDone`, `encodeEnqueued`, `encodeDequeued`, `colorLocked`, `depthLocked`, `handedOff`, `published`. The same stamps as the latency report; each metric is a difference of two of them. |
 | `colorBytes`, `depthBytes`, `colorKeyframe`, `depthKeyframe` | Access unit sizes and keyframe flags.                                                                                                                                                                                                                                                                                                                |
 | `dropped`                                                    | Batches the upload, processing and encode stages dropped, and frame sets the batcher dropped as stale, since the previous written line.                                                                                                                                                                                                              |
 | `logDropped`                                                 | Lines lost to a slow writer so far.                                                                                                                                                                                                                                                                                                                  |
+
+On each switch of the [study clips](./running#study-clips) the log gets one extra line before the first bundle of the new clip: `{"event":"clipSwitch","clipId":"clip-b","clipSeq":2,"steadyNs":123456789012}`. `steadyNs` is the steady-clock time at which the new clip's first frames play (the same clock as the `stamps`). A selection that has not played a bundle yet, and the initial clip, have no event line.
 
 During a [replay](./running#record-and-replay-a-session) `captureTimestampUs` and `captureSteadyNs` are on the replay's own clock: each frame is stamped with the time it was scheduled to play (the recorded spacing and cross-camera skew kept), so `capture->*` metrics measure the server only, with no camera or USB part. The recorded time is `sourceTimestampNs`. A frame handed over more than one frame interval after its scheduled time (the machine or the decode is too slow) is counted per camera and logged at shutdown as `replay handed over N frame sets more than a frame interval late`, and the replayed timing is then not the recorded one.
 

@@ -205,6 +205,37 @@ Then run it like any live config: `./build/dev-relwithdebinfo/orbbec_streamer --
 
 At start the replay copies `<directory>/state/` to a fresh folder next to the recording (`replay.state_directory`) and works on the copy, so a calibration or placement committed during a replay never changes the recording and every run starts from the same state.
 
+### Study clips [#study-clips]
+
+A playlist replaces `replay.directory` when one run must show several recordings and the experimenter picks which, without clients reconnecting. The preset is `config/study/study.yaml`.
+
+```yaml
+replay:
+  clips:                      # id -> recording directory; ids are [A-Za-z0-9_-], 1 to 64 characters
+    clip-a: "/data/clips/clip-a"
+    clip-b: "/data/clips/clip-b"
+  initial_clip: "clip-a"      # default: the first
+  loop: true
+study:
+  admin_listen: "127.0.0.1:8099"   # loopback only; refused otherwise
+```
+
+All clips must be the same rig as the initial one (cameras, serials and order, stream sizes, stored image sizes, rate); the server refuses the config otherwise, before anything starts. Switch with the loopback admin endpoint:
+
+```bash
+curl -s -X POST -H 'Content-Type: application/json' -d '{"id":"clip-b"}' http://127.0.0.1:8099/study/clip
+# {"clipSeq":2,"id":"clip-b"}      (optional "loop": true|false for this and later clips)
+curl -s http://127.0.0.1:8099/study/clip    # the current {"clipSeq","id"}
+```
+
+An unknown id is `404`, a wrong method `405`, a body over 1 KiB `413`, anything that is not `{"id": string}` as JSON `400`, a request without `Content-Type: application/json` `415`, a `Host` that is not loopback `403`. The answers and the log name only the id and the sequence number, never a path or anything about what the clip shows. There is no authentication; the listener is loopback.
+
+A switch opens the new clip's files first, then every camera changes clip at the same frame boundary, about 250 ms later. The new clip starts from its first frame on a fresh timeline origin, the frame set numbers keep increasing (the wire stays monotonic), and the first bundle of the new clip is a keyframe on colour and depth. Sessions stay connected. A second selection within about 90 to 160 ms of the first (depending on the frame rate), before any camera has switched, replaces it: the cameras go straight to the second clip, and `clipSeq` still counts both selections (it skips a number). Selections are at least one frame interval apart otherwise.
+
+Use `loop: true` for a run the experimenter steers. When a non-looping clip has ended its cameras are stopped; a `POST` then still answers `200`, but the clip plays only after the capture restarts. `telemetry.frame_log_path` records which clip every bundle came from and when each switch took effect: [Per-frame log](./telemetry#per-frame-log).
+
+The admin connection is bounded: each request has 2 seconds, so an idle or stalled client never blocks the endpoint for longer.
+
 ## Stop the server [#stop-the-server]
 
 1. Press `Ctrl+C`, or from another terminal:
