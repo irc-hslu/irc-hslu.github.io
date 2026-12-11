@@ -14,6 +14,8 @@ server/config/dev/
   placement.json              written by a client placement commit; optional
 ```
 
+The JSON state files follow the same rule: a key the running version does not know is ignored with a warning in `camera-pose.json` and the placement file (so a downgrade keeps the calibration), while a wrong type, a missing key or another `schema_version` is still an error. State files only gain optional keys; `schema_version` changes only when an older reader cannot use the file.
+
 When the JSON files are missing the server still starts: it uses a linear depth mapping and reports that camera-pose calibration is needed. Git ignores these files and the folder `config/local/`.
 
 Every relative path (`rvm_onnx_path`, `rvm_engine_cache_dir`, `rvm_engine_path`, `quantization_profile_path`, `sensor_config_path`, `stream_profile_path`, `camera_pose_path`, `placement_path`, `floor_path`, `debug_recording.directory`, `serving.dev_certificate_hash_path`) resolves against the working directory, so run the server from `server/`. The exceptions are `serving.gateway_executable`, which resolves against the config file's directory, and `mono_depth.onnx_path`, which resolves against `/usr/share/orbbec-streamer/models/mono-depth`.
@@ -59,7 +61,9 @@ Expected: the `live config`, `live streams`, `live mask`, `live processing` and 
 The loader is a line parser, not full YAML:
 
 * A line is `key: value`, a section header `key:` or a list item `- ...`. Indentation is ignored; a key belongs to the last section header above it.
-* Unknown sections and keys are errors.
+* A name this version does not know is taken for one written by a newer release, so a config still starts after a downgrade. An unknown key is ignored with one `[warning] live config: unsupported <section> key '<key>' ignored`. An unknown section or subsection (`calibration.<name>`, `encoding.<name>`, ...) is ignored with a warning, and so is every line under it up to the next known header. Put your own keys before a header you do not recognise, not after it.
+* A name within two edits of a known one in the same section (at least four characters each) is a typo, not a newer key: it is an error, `Unsupported <section> key: gop_lenght (did you mean 'gop_length'?)`. The same applies to section names.
+* A known key with a bad value, or a known key written without a value, is an error.
 * `#` starts a comment, except inside double quotes. Strings may be bare or quoted with `"` or `'`.
 * Booleans: `true`, `false`, `yes`, `no`, `1`, `0`.
 * Integers are unsigned 32-bit; a sign or trailing text is an error. Floats must be finite.

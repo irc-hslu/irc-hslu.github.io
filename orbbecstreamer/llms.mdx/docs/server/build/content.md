@@ -137,7 +137,19 @@ Use `build/local-debug` wherever these pages say `build/dev-debug`. With `make`,
 | `dev-tsan`           | `tsan`                        | RelWithDebInfo + ThreadSanitizer                                 | Data races                         |
 | `dev-coverage`       | `coverage`                    | Debug + gcov                                                     | Test coverage                      |
 
-Each builds into `build/<configure preset>`. All presets use the vcpkg toolchain, `/usr/bin/gcc-15` and `/usr/bin/g++-15` (also as CUDA host compiler), `nvcc` from `/usr/local/cuda`, CUDA architecture `89`, the Orbbec SDK in `/usr/local/lib`, and write `compile_commands.json`.
+\| `release` | `release` | Release + LTO, hardening flags, split debug symbols (ADR-0003) | Shipped builds, run by CI |
+
+Each builds into `build/<configure preset>`. All presets use the vcpkg toolchain, `/usr/bin/gcc-15` and `/usr/bin/g++-15` (also as CUDA host compiler), `nvcc` from `/usr/local/cuda`, CUDA architecture `89`, the Orbbec SDK in `/usr/local/lib`, and write `compile_commands.json`. The `release` preset is the exception: it hard-codes no toolkit, SDK or architecture list of one GPU. It builds SASS for sm75 to sm120 plus PTX, takes `g++-15` from the `PATH`, and needs `-DCMAKE_CUDA_COMPILER=...` and `-DOrbbecSDK_DIR=...` from you. It sets `ORBBEC_LICENSING_ENFORCE=OFF` (releases ship unlicensed until licensing goes live), `CMAKE_CUDA_RUNTIME_LIBRARY=Shared` (the shared CUDA runtime keeps the CET marking of the binary).
+
+A release configure also sets up the DEB (`cpack` after the build). With `-DORBBEC_LICENSING_ENFORCE=ON` it builds `orbbec-license-helper` as well, which needs `-DORBBEC_LICENSE_TRUSTED_KEYS=<trusted-keys.json>` (the public keys embedded in the helper; the configure fails without it) and libsodium, OpenSSL and Boost.Beast; enforcement with `ORBBEC_LICENSING_CLIENT_ONLY=ON` stops the configure. Every static library of the server and of `src/licensing` gets the hardening flags automatically.
+
+#### Licence enforcement (`ORBBEC_LICENSING_ENFORCE=ON`) [#licence-enforcement-orbbec_licensing_enforceon]
+
+This is a build choice, not a runtime flag: the dev presets leave it off and need no helper.
+
+* Start: before the cameras are opened, `--live` asks the licensing helper for its state. While the helper is starting, busy or not yet reachable, the check retries until a 10 s deadline. If the licence is not `valid` or `grace` by then, the program exits with code 78.
+* Run: one thread owned by the app polls every 30 s. When the state is not operational, new sessions are closed at once and never reach the session hub. While the helper restarts or no licence is activated (`unlicensed`, `activating`), the sessions already open are kept. When the state becomes `expired`, `revoked` or `clock-tampered`, the open sessions are closed once, at the next main-loop poll.
+* A closed session sees an internal-error close code. The wire has no licence reason yet (CR 0031 is deferred).
 
 ## Makefile shortcuts [#makefile-shortcuts]
 
