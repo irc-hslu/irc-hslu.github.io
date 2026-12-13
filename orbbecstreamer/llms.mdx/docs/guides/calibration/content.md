@@ -8,12 +8,8 @@ carries live video (see [Serve to browsers](/docs/server/serving)).
 
 ## Camera pose [#camera-pose]
 
-The run keeps views by itself while the board is held still, sorts them by
-distance, tilt and image region, and detects the board in each camera's own
-colour image. The Operator Console shows each camera's live image with the
-detected board. See
-[Run a calibration](/docs/server/camera-calibration#run-a-calibration) and
-[Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
+See [Run a calibration](/docs/server/camera-calibration#run-a-calibration)
+and [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
 
 * A camera pair is solved from the depth of all shared board views together.
   A run needs 5 views.
@@ -30,10 +26,9 @@ detected board. See
 ## Quality report [#quality-report]
 
 * The Operator Console shows the figures and advisories in a **Quality**
-  section on its calibration screens, and fetches the full report with
-  **Calibration report**; see
-  [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
-* The client's setup workspace lists the advisories too.
+  section (see
+  [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses));
+  the client's setup workspace lists the advisories.
 * After a run, `journalctl -u orbbec-streamer` has one line for the run and
   one per camera and per pair. Each commit writes
   `/var/lib/orbbec-streamer/calibration/camera-pose.report.json`.
@@ -74,16 +69,6 @@ the configured range (`encoding.depth.minimum_depth_mm` and
 Only one calibration run of any kind runs at a time. Cancelling, releasing
 the lock or disconnecting abandons the run and keeps the profile in force.
 
-## In the Operator Console [#in-the-operator-console]
-
-The [Operator Console](/docs/operator) shows each kind's state under
-**Calibration** on its Overview. Its **Depth range calibration** screen
-(**Depth calibration plot** in the navigation) also runs and commits a
-depth-quantization calibration; see
-[Calibrate the depth range](/docs/operator#calibrate-the-depth-range). The
-[terminal console](/docs/operator/terminal-console#calibrate-from-a-script)
-does the same from a script with `orbbec-console calibrate depth --commit`.
-
 ## Run calibration [#run-calibration]
 
 Run camera pose and depth quantization on the server:
@@ -91,13 +76,15 @@ Run camera pose and depth quantization on the server:
 1. With several cameras, calibrate the camera pose in
    the Operator Console; see
    [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
-   With one camera, skip this step.
+   With one camera, skip this step. The Operator Console also runs
+   [depth calibration](/docs/operator#calibrate-the-depth-range), and the
+   [terminal console](/docs/operator/terminal-console#calibrate-from-a-script)
+   does it from a script.
 2. Optionally, build a depth quantization profile with the calibrator. See
    [Depth quantization calibrator](/docs/server/depth-quantization-calibrator).
    Without one, the server uses a linear depth range.
 3. Start the server. A browser connected to it sees the committed result:
-   the server card's **Pose** and **Depth** chips, or the console's
-   Overview.
+   the server card's **Pose** and **Depth** chips.
 4. Optionally, measure the floor and level the placement to
    it; see [Measure the floor](/docs/operator#measure-the-floor). The
    client's server card then shows a **Floor** chip, for example

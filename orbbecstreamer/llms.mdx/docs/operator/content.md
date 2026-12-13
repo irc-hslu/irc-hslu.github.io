@@ -44,7 +44,7 @@ camera connected. The cameras stay closed until you open them (see
 The console opens on the server PC only. Other computers get `404` at
 `https://<server-hostname>.local:8443/operator`, even with
 [LAN viewers](/docs/getting-started/install-package#remote-viewers-on-the-lan)
-on.
+on; they can only view the cameras.
 
 ## The operator role [#the-operator-role]
 
@@ -187,16 +187,14 @@ missing pose although the package sets `calibration.autocalibrate: false`.
 Before you start, print the board the screen describes and fix it to
 something rigid and flat. The default is `ChArUco board: 4 × 6 squares,
 105 mm squares, 79 mm markers, dictionary DICT_4X4_50.` (see
-[Calibration board](/docs/getting-started/install-package#calibration-board)).
+[The board](/docs/server/camera-calibration#the-board)).
 The screen draws it and offers **Download board (SVG, print at 100 %)**; print
 at 100 % and check that one square measures 105 mm. One person moves the
 board. To print it from the server, see
 [Camera pose calibration](/docs/server/camera-calibration).
 
-To change the board while the server runs, edit `calibration.board` in
-`live.yaml` and run `sudo systemctl reload orbbec-streamer`, or use the
-**Board** screen (below). The committed pose stays valid and a run already
-going keeps its board. See
+To change the board while the server runs, use the **Board** screen
+(below) or reload `live.yaml`; see
 [Reload the board without a restart](/docs/server/camera-calibration#reload-the-board-without-a-restart).
 
 1. Select **Take setup lock**.
@@ -256,10 +254,9 @@ The **Quality** section shows the last solve, the last run and the
 **Advisories from the server** with what to do. A figure over its target is
 marked **Above target**. **Calibration report** (operator role) fetches the
 full report, with **Copy JSON**. The same figures are in
-`journalctl -u orbbec-streamer` and
-`/var/lib/orbbec-streamer/calibration/camera-pose.report.json`; see
-[Calibration](/docs/guides/calibration). Let the cameras stream for about
-40 minutes before you calibrate.
+`journalctl -u orbbec-streamer` and the saved report; see
+[Calibration](/docs/guides/calibration#quality-report). Let the cameras
+stream for about 40 minutes before you calibrate.
 
 A view counts only if its own error is at most the limit the screen shows
 (`1.00 px` by default). Spread the views over every region and both
@@ -452,14 +449,11 @@ for first frame**.
   segmentation engine is ready it adds **Whole scene may be shown until the
   foreground engine is ready.** Viewers and the client wait for the
   committed pose.
-* **Browser support:** WebGPU and an HEVC decoder, as in the client (see
-  [Check your browser](/docs/client/browser-requirements)). If WebGPU can't
+* **Browser support** is the client's: see
+  [Check your browser](/docs/client/browser-requirements). If WebGPU can't
   draw, the preview uses WebGL2 with an amber notice and a **What to do**
   link; see
   [When WebGPU can't draw](/docs/client/browser-requirements#when-webgpu-cant-draw).
-  WebGL2 blends overlapping cameras and turns blending off where it can't
-  work well; see
-  [When blending turns itself off](/docs/client/viewer#when-blending-turns-itself-off).
 
 ## The setup checklist [#the-setup-checklist]
 
@@ -513,11 +507,8 @@ server** form:
 1. In **Server address**, enter the gateway's address, for example
    `https://127.0.0.1:4443/orbbec`.
 2. In **Certificate hash (SHA-256)**, paste the hash (hex, colon-separated hex
-   or Base64). From `openssl x509 -fingerprint -sha256`, paste only the part
-   after `=`. With the package, run
-   `sudo /usr/lib/orbbec-streamer/tls/orbbec-tls status` and use the
-   `sha256Hex` of the `webtransport` entry whose `role` is `current`. The
-   `ca.sha256` value doesn't work here.
+   or Base64). How to get it is in
+   [Add a server](/docs/client/add-a-server).
 3. Select **Connect**.
 
 The console remembers the server. **Change server** in the top bar switches;
@@ -537,6 +528,4 @@ discovery.
 | **This console does not match the server**                  | The page is from another version than the server. Select **Reload**.                                                                                                                                                                                                                                                                 |
 | **The server closed the session**                           | A bug. Select **Copy details**, then **Reload**; report the text if it repeats.                                                                                                                                                                                                                                                      |
 | **No cameras reported**                                     | The server sees no camera. Check the USB 3 cable and `journalctl -u orbbec-streamer`, then select **Refresh**.                                                                                                                                                                                                                       |
-| **Opened as viewer** on the server PC                       | The address isn't a console origin, or `serving.console_origins` is missing from your `live.yaml`. See [The operator role](#the-operator-role).                                                                                                                                                                                      |
 | Sensor and profile screens read `Cameras are closed. …`     | Select **Start cameras** on **Overview** or the server's card in the [client](/docs/client/server-card).                                                                                                                                                                                                                             |
-| It doesn't work from another computer                       | Expected: the console is for the server PC only. Other computers can [view the cameras](/docs/getting-started/install-package#remote-viewers-on-the-lan).                                                                                                                                                                            |

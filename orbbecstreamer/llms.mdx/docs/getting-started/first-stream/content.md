@@ -32,17 +32,12 @@ calibration chips.
 * **One camera:** the point cloud appears. The server writes the identity
   pose at its first start, so there is no setup step.
 * **Several cameras:** the card shows the server needs setup, with no point
-  cloud, until you calibrate the camera poses with a ChArUco board in the
-  Operator Console (see
-  [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses)).
-  This is validated only on one lab rig.
+  cloud, until you
+  [calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
 * **Server or camera not running:** start the server as in step 1 and
   connect a camera; the card then connects by itself. For other problems, and
   for typing the address and certificate hash by hand, see
   [Add a server](/docs/client/add-a-server).
-
-How much CPU the decoder needs depends on the PC; see
-[Check your browser](/docs/client/browser-requirements).
 
 The [Operator Console](/docs/operator) at
 `http://127.0.0.1:8080/operator` connects the same way. Its

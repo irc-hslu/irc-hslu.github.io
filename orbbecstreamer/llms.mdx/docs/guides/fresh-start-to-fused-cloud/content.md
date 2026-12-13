@@ -46,12 +46,11 @@ order; each one ends with what you should see.
     ## Open the Operator Console [#open-the-operator-console]
 
     In Chrome or Edge on the server PC, open `http://127.0.0.1:8080/operator`.
-    See [Operator Console](/docs/operator).
+    See [Open the console](/docs/operator#open-the-console).
 
     You should see the top bar chips **Connected**, **Setup lock: free** and
-    **Ready** or **Needs setup**. If a banner reads **Opened as viewer**, the
-    session lacks the [operator role](/docs/operator#the-operator-role); the
-    banner names the cause.
+    **Ready** or **Needs setup**. A banner reading **Opened as viewer** means the session lacks the
+    [operator role](/docs/operator#the-operator-role).
 
         <img alt="Operator Console Overview: Connected, Setup lock: free, Ready and Streaming, 2 of 2 cameras connected with 2 needing attention, sync OK with a max offset of 0.61 ms, camera pose and depth range valid" src="__img0" />
 
@@ -65,8 +64,7 @@ order; each one ends with what you should see.
     (see [Cameras closed](/docs/operator#cameras-closed)). If they don't start,
     read the reason, check cable and power, and select it again.
 
-    The default config runs one camera. For a rig, set up serial numbers, one
-    primary, sync cables and `sync.enabled: true`; see
+    For several cameras, see
     [More than one camera](/docs/getting-started/install-package#more-than-one-camera).
 
     Open **Cameras & sync**. You should see one row per camera, each **Connected**
@@ -131,8 +129,8 @@ order; each one ends with what you should see.
     are calibrated.
 
     **Prepare the board.** Print the board the **Camera pose** screen draws (see
-    [Calibration board](/docs/getting-started/install-package#calibration-board))
-    and fix it to something rigid and flat. One person moves it.
+    [The board](/docs/server/camera-calibration#the-board)) and fix it to
+    something rigid and flat. One person moves it.
 
     **Run it.** Start after the cameras have streamed for about 40 minutes:
     earlier poses are flagged `solved-before-warm-up`.
@@ -146,15 +144,13 @@ order; each one ends with what you should see.
        setup**.
 
     Details: [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
-    A run needs 5 board views (validated on one lab rig: two Femto Bolts, 5
-    views, 0.10 px, 7.5 mm between the cameras).
 
     You should see **Camera pose committed (revision N)** and the top bar change
     from **Needs setup** to **Ready**.
 
         <img alt="Camera pose calibration with one camera: Camera pose: valid · revision 1, the ChArUco board description and Start camera-pose calibration" src="__img4" />
 
-    *The default `live.yaml` (one Femto Bolt, sync off). The pose shown is the identity pose the server writes for one camera; no board calibration was run.*
+    *Captured against the client's mock server, so the board (7 × 5 squares, 80 mm) and the figures are made up. The screen shows a valid pose, revision 1, with no run started.*
 
     {/* TODO M2: real screenshots from the rig run (B3), two cameras with a board. */}
   </Step>
@@ -188,8 +184,7 @@ order; each one ends with what you should see.
     [First stream](/docs/getting-started/first-stream). For another computer on
     the LAN, follow
     [Remote viewers on the LAN](/docs/getting-started/install-package#remote-viewers-on-the-lan)
-    and open `https://<server-hostname>.local:8443`. A LAN viewer has no operator
-    role and can't open the Operator Console.
+    and open `https://<server-hostname>.local:8443`.
 
     You should see the same point cloud on the viewer as in the console's
     **Preview**.
@@ -218,9 +213,8 @@ order; each one ends with what you should see.
     [The Operator Console's Network panel](/docs/guides/network#the-operator-consoles-network-panel).
 
     You should see one row for each connected session, your own marked
-    **You**, with round-trip time, the rates in both directions and loss from
-    the server to each viewer. A `≥` before a rate means the real value is at
-    least that high; see [Read the estimates](/docs/guides/network#read-the-estimates).
+    **You**; see [Read the estimates](/docs/guides/network#read-the-estimates)
+    for the figures.
 
         <img alt="The Network panel with six loopback sessions: this console (Operator, You), two more consoles and three viewers receiving about 22 Mbit/s each, with rates, round-trip time and loss" src="__img6" />
 

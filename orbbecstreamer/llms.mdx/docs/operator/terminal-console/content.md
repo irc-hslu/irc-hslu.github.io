@@ -77,9 +77,8 @@ retries by itself.
 ## What the terminal console can't do [#what-the-terminal-console-cant-do]
 
 `orbbec-console` asks for the
-[operator role](/docs/operator#the-operator-role). The server gives it when
-the console runs on the server PC and `serving.allow_missing_origin` is
-`true` (the package sets it). The header shows **Role: Operator** or **Role:
+[operator role](/docs/operator#the-operator-role); the server gives it when
+`serving.allow_missing_origin` is `true` (the package sets it). The header shows **Role: Operator** or **Role:
 Viewer (no setup lock)**.
 
 Only an operator can take the setup lock and calibrate. As a viewer, `l` and
@@ -98,11 +97,8 @@ take it over in the browser console.
 
 ### With the cameras closed [#with-the-cameras-closed]
 
-The server keeps its cameras closed until a client opens them, unless
-`serving.start_capture_on_launch` is `true` (the package doesn't set it). The
-terminal console shows status but can't open them: use **Start cameras** in
-the browser [Operator Console](/docs/operator#cameras-closed) or on the
-server's card in the [client](/docs/client/server-card).
+The terminal console can't open the cameras: see
+[Cameras closed](/docs/operator#cameras-closed).
 
 ## Start and stop without sudo [#start-and-stop-without-sudo]
 

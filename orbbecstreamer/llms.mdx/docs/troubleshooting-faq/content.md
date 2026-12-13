@@ -30,18 +30,11 @@ WebXR session is presenting.
 **How much CPU does the decoder need?** It depends on the PC; see
 [Check your browser](/docs/client/browser-requirements).
 
-**The server is running but the page shows no video and the card says
-Cameras closed.** The server keeps its cameras closed after the service
-starts, until a client asks it to open them. Select **Start cameras** on the
-server's card (see [Server card](/docs/client/server-card)) or in the
-[Operator Console](/docs/operator#cameras-closed). For the terminal console,
-see [Terminal console](/docs/operator/terminal-console#with-the-cameras-closed).
+**The page shows no video and the card says Cameras closed.** See
+[Cameras closed](/docs/operator#cameras-closed).
 
-**The Operator Console says "Opened as viewer".** Only a console opened on
-the server PC at one of the server's console origins gets the operator role.
-See [The operator role](/docs/operator#the-operator-role). An edited
-`live.yaml` may lack `serving.console_origins`; see
-[Upgrade](/docs/getting-started/install-package#upgrade).
+**The Operator Console says "Opened as viewer".** See
+[The operator role](/docs/operator#the-operator-role).
 
 **The server log reports dropped frames with an invalid timestamp.** When the
 server stops, it logs per camera `dropped before batching: N invalid
@@ -59,11 +52,6 @@ server starts in “needs setup”, keeps capturing, processing and encoding, an
 sends no video until you calibrate the camera poses. See
 [Startup states](/docs/server/camera-calibration#startup-states).
 
-**What does the server send a browser?** Status and setup (hello, snapshots,
-pings, the setup lock and calibration commands; see
-[Session control](/docs/server/serving#session-control)), and the colour and
-depth video of each camera the browser subscribes to.
-
 **Why does a server card say “Setup and control only”?** The client can't
 decode the server's HEVC video in this browser, neither with the browser's
 own decoder nor with its built-in WebAssembly decoder, so there are no point
@@ -73,25 +61,16 @@ clouds to draw. Setup and the lock still work. See
 The [Operator Console](/docs/operator)'s own controls never receive video; its
 **Preview** screen opens a separate video connection.
 
-**Why does the page find the server by itself?** Before every connection,
-the page asks its own address, `/.well-known/orbbec/transport`, for the
-gateway's address and certificate hashes (transport discovery, protocol
-change 0037). That is why a rotated certificate needs no action. It works on
-`https://` pages and on `http://127.0.0.1` or `http://localhost`.
-
 **The page says the server offers no discovery.** The page's own server
 doesn't answer `/.well-known/orbbec/transport`, for example the client's dev
 server. Add the server by its URL instead: see
 [Add a server](/docs/client/add-a-server) or, for the console,
 [Connect by address instead](/docs/operator#connect-by-address-instead).
 
-**Why can't another computer on the network connect?** By default the
-packaged web page and gateway listen on the server PC only. To let LAN
-browsers view, see
+**Why can't another computer on the network connect?** See
 [Remote viewers on the LAN](/docs/getting-started/install-package#remote-viewers-on-the-lan).
-
 With your own config and a LAN address, the gateway answers HTTP 421 unless
-that address is in the certificate or in `serving.host_names`. The page's
+that address is in the certificate or in `serving.host_names`; the page's
 origin must be in `serving.allowed_origins` (see
 [Gateway](/docs/server/serving#gateway)).
 

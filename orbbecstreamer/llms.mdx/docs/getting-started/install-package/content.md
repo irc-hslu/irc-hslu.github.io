@@ -34,9 +34,7 @@ Nothing is built from source. To build from source instead, see
       tested). The machine check warns below that (see
       [Check the machine](#check-the-machine)).
 
-      A viewing computer needs a 4-core, 8-thread CPU at 3.0 GHz or faster, 8 GB
-      of RAM, a WebGL2 GPU, a current Chrome or Edge, and wired 1 Gbit/s
-      Ethernet. See
+      For a viewing computer, see
       [Minimum viewer hardware](/docs/client/browser-requirements#minimum-viewer-hardware).
     </Callout>
 
@@ -211,12 +209,10 @@ Two or more cameras must be hardware-synchronised:
 
 4. Run `sudo systemctl restart orbbec-streamer`.
 
-5. Calibrate the camera poses with a printed ChArUco board (see
-   [Calibration board](#calibration-board)) in the Operator Console; see
+5. Calibrate the camera poses with a printed ChArUco board in the Operator
+   Console; see
    [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses).
-   Until then the server stays in “needs setup” and sends no video. A run
-   needs 5 board views (validated on one lab rig: two Femto Bolts, 5 views,
-   0.10 px, 7.5 mm between the cameras).
+   Until then the server stays in “needs setup” and sends no video.
 
 See [Configuration](/docs/server/configuration#sync) for every sync key.
 Without sync the server refuses several cameras:
@@ -270,24 +266,11 @@ For downgrades, see the [Changelog](/docs/changelog).
   `allowed_origins`).
 </Callout>
 
-### Calibration board [#calibration-board]
-
-The default camera-pose board is a ChArUco board of 4 × 6 squares of 105 mm,
-with 79 mm markers, dictionary `DICT_4X4_50`. The package's `live.yaml` names
-no board.
-
-* The **Camera pose** screen shows the board the server expects; print that.
-* For another board, set `calibration.board` in `live.yaml` or on the
-  console's **Board** screen; see
-  [Camera pose calibration](/docs/server/camera-calibration#configuration).
-* A committed calibration stays valid; the board matters for the next run.
-
 ## Remote viewers on the LAN [#remote-viewers-on-the-lan]
 
 Other computers in the LAN can view the cameras. It is off by default (the
-page and the server listen on the server PC only) and works from a Windows
-PC with Chrome, with the browser flag below. The Operator Console stays on
-the server PC; a LAN viewer never gets the
+page and the server listen on the server PC only). The Operator Console stays
+on the server PC; a LAN viewer never gets the
 [operator role](/docs/operator#the-operator-role).
 
 The full steps are in `/usr/share/orbbec-streamer/lan/LAN-VIEWERS.md` on the
@@ -330,9 +313,6 @@ server PC's LAN address in both places, not the host name; for Edge, use
 ```text
 chrome.exe --origin-to-force-quic-on=<server-LAN-IP>:4443 https://<server-LAN-IP>:8443
 ```
-
-The Operator Console isn't served to other computers
-(`https://<server-hostname>.local:8443/operator` answers `404`).
 
 To turn it off, remove the drop-in, set `lan_viewers: false` and
 `listen_address` back to `127.0.0.1:4443`, and restart both services.
@@ -384,11 +364,10 @@ collect.
 | The log shows `error while loading shared libraries: libcuda.so.1`                                                                                        | The NVIDIA driver is missing. Install it and reboot.                                                                                                                                                                                                                                                                                                                                                                                      |
 | The Femto Bolt doesn't start; the log shows depth engine error 204                                                                                        | The service can't use the GPU's render node. If `id orbbec-streamer` lacks `render`, run `sudo adduser orbbec-streamer render` and `sudo systemctl restart orbbec-streamer`. If that doesn't help, run `sudo systemctl edit orbbec-streamer`, add `[Service]`, `DeviceAllow=` and `DevicePolicy=auto` (the empty `DeviceAllow=` is needed), save and restart. This turns off the device allow-list, so remove it once the cause is found. |
 | The page at `http://127.0.0.1:8080` loads, but nothing connects                                                                                           | The server isn't running (a kept `live.yaml` with `start_capture_on_launch: true` leaves it stopped after an upgrade). Run `sudo systemctl start orbbec-streamer`. The first start may still be building the engine; check `journalctl -u orbbec-streamer -f`. If it connects but shows **Cameras closed**, select **Start cameras**.                                                                                                     |
-| A LAN viewer's page loads, but connecting stays at `Opening handshake failed`                                                                             | Start the browser with the workaround flag in [Remote viewers on the LAN](#remote-viewers-on-the-lan).                                                                                                                                                                                                                                                                                                                                    |
 | Several cameras: the page shows the server needs setup and no point cloud                                                                                 | The camera poses aren't calibrated. See [Calibrate the camera poses](/docs/operator#calibrate-the-camera-poses) or [Camera pose calibration](/docs/server/camera-calibration).                                                                                                                                                                                                                                                            |
 | Several cameras: the server stops after about 10 s with `no batch for 10005 ms …`, or refuses to start with `sync.enabled=false allows only one camera …` | Sync is off. See [More than one camera](#more-than-one-camera).                                                                                                                                                                                                                                                                                                                                                                           |
 | The install printed `certificate setup postponed: the clock is not synchronised yet; …`                                                                   | The first certificates need a synchronised clock. Check `timedatectl` shows `System clock synchronized: yes` (`sudo timedatectl set-ntp true`), then run `sudo systemctl start orbbec-tls-renew.service`. Until then no browser can connect.                                                                                                                                                                                              |
 | `journalctl -u orbbec-tls-renew` says the clock is not synchronised and is earlier than, or more than 90 days after, the newest certificate               | Renewal waits rather than issue certificates with a wrong date. Fix the clock, then run `sudo /usr/lib/orbbec-streamer/tls/orbbec-tls --allow-unsynced renew`.                                                                                                                                                                                                                                                                            |
 | `journalctl -u orbbec-tls-renew` names `regenerate-ca --yes`                                                                                              | The local certificate authority is damaged. Run `sudo /usr/lib/orbbec-streamer/tls/orbbec-tls regenerate-ca --yes`; every LAN viewer must trust the new authority again (see [Remote viewers on the LAN](#remote-viewers-on-the-lan)).                                                                                                                                                                                                    |
 | The page doesn't load                                                                                                                                     | Check `systemctl status orbbec-streamer-web` and `journalctl -u orbbec-streamer-web`.                                                                                                                                                                                                                                                                                                                                                     |
-| Another computer can't open the page                                                                                                                      | LAN viewers are off by default; see [Remote viewers on the LAN](#remote-viewers-on-the-lan).                                                                                                                                                                                                                                                                                                                                              |
+| Another computer can't open the page                                                                                                                      | LAN viewers are off by default; see [Remote viewers on the LAN](#remote-viewers-on-the-lan), which also covers the `Opening handshake failed` workaround.                                                                                                                                                                                                                                                                                 |
