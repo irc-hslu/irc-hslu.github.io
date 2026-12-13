@@ -8,7 +8,7 @@ The setup view changes one server’s setup: its depth calibration and its place
 
 ## Who can set up [#who-can-set-up]
 
-Setting up needs the operator role. The server gives it only to a page opened on the server machine, from the console address set in the server’s configuration. Elsewhere the card shows **Viewer** after the server name and address, and **Set up**, **Acquire lock** and placement **Edit** are off with the tip `needs the operator role (open on the server machine)`. Viewing the server is not affected.
+Setting up needs the operator role ([who gets it](/docs/operator#the-operator-role)). Without it the card shows **Viewer**, and **Set up**, **Acquire lock** and placement **Edit** are off with the tip `needs the operator role (open on the server machine)`. Viewing is not affected.
 
 ## Open the setup view [#open-the-setup-view]
 

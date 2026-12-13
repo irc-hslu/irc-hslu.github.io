@@ -32,7 +32,7 @@ Use this when the client runs somewhere else, for example from a development ser
 
 The form checks the address and the hash before it connects. The address must start with `https://` and must not contain a `#`. The hash is 64 hex digits (capitals, small letters or pairs separated by `:`) or 43 to 44 base64 characters; anything else shows an error under the field and nothing is added.
 
-The packaged server’s certificate is self-signed and lasts 13 days, so browsers don’t trust it by themselves. The hash tells the browser to trust exactly that certificate. On the server PC, run `sudo orbbec-tls status` and copy `sha256Hex` of the `webtransport` entry whose role is `current`. After the certificate is renewed, the old hash no longer works: add the server again with the new one, or use the page of the server PC, which refetches it before every attempt.
+The packaged server’s certificate is self-signed and renews every few days ([details](/docs/getting-started/install-package)), so browsers don’t trust it by themselves. The hash tells the browser to trust exactly that certificate. On the server PC, run `sudo orbbec-tls status` and copy `sha256Hex` of the `webtransport` entry whose role is `current`. After the certificate is renewed, the old hash no longer works: add the server again with the new one, or use the page of the server PC, which refetches it before every attempt.
 
 The client remembers its servers in this browser, those you add by address (with their hash) and this page’s own server, and adds them again when the page loads. **Remove** on a card forgets it; removing this page’s own server card also keeps it from being added again by itself after a reload. Recordings aren’t remembered, and if the browser blocks storage nothing is remembered.
 
