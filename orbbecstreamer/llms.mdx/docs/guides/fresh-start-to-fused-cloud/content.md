@@ -53,9 +53,9 @@ order; each one ends with what you should see.
     session lacks the [operator role](/docs/operator#the-operator-role); the
     banner names the cause.
 
-        <img alt="Operator Console Overview: Connected, Setup lock: free, Ready and Streaming, 2 of 2 cameras connected, sync OK with a max offset of 0.14 ms, camera pose and depth range valid" src="__img0" />
+        <img alt="Operator Console Overview: Connected, Setup lock: free, Ready and Streaming, 2 of 2 cameras connected with 2 needing attention, sync OK with a max offset of 0.61 ms, camera pose and depth range valid" src="__img0" />
 
-    *Two-camera rig (two Femto Bolts, sync on), about 75 s after **Start cameras**. Both cameras still read **Degraded**, so **Cameras** shows **2 cameras need attention**.*
+    *Two-camera rig (two Femto Bolts, sync on). Both cameras read **Degraded**, so **Cameras** shows **2 cameras need attention**.*
   </Step>
 
   <Step>
@@ -73,9 +73,9 @@ order; each one ends with what you should see.
     with health **OK**; the **Cameras** step of the **Setup checklist** checks the
     same. See [What each panel shows](/docs/operator#what-each-panel-shows).
 
-        <img alt="Cameras & sync with two Femto Bolts: both Connected on USB 3, sync status OK, one Primary and one Secondary, frame-set spread 0.14 ms against a tolerance of 5.00 ms" src="__img1" />
+        <img alt="Cameras & sync with two Femto Bolts: both Connected on USB 3, sync status OK, one Primary and one Secondary, frame-set spread 0.70 ms against a tolerance of 5.00 ms, both Degraded" src="__img1" />
 
-    *Two-camera rig (two Femto Bolts, sync on), about 75 s after **Start cameras**. Both cameras read **Degraded**. The serial numbers are blurred.*
+    *Two-camera rig (two Femto Bolts, sync on). Both cameras read **Degraded**. The serial numbers are masked.*
 
     With sync on, each **Sync status** reads **OK**, one camera is **Primary**,
     the others **Secondary**, and the line above the table shows the frame-set
@@ -98,11 +98,11 @@ order; each one ends with what you should see.
     You should see the **Sensors** and **Profiles** steps of the
     [setup checklist](/docs/operator#the-setup-checklist) without errors.
 
-        <img alt="Colour sensor, read-only until you take the setup lock: Auto exposure on, Exposure 200, Gain 0, Auto white balance on" src="__img2" />
+        <img alt="Colour sensor, read-only until you take the setup lock: Auto exposure off, Exposure 120, Gain 20, Auto white balance off, White balance 3700 K" src="__img2" />
 
         <img alt="Stream profile: the current profile, 640x576 depth, 1280x720 colour, 15 fps, above the profiles you can switch to" src="__img3" />
 
-    *The default `live.yaml` (one Femto Bolt, sync off).*
+    *Two-camera rig (two Femto Bolts, sync on).*
 
     {/* TODO M4: first-run wizard, expected time about 5 minutes; screenshots of
         the sensor and profile screens. */}
@@ -222,9 +222,9 @@ order; each one ends with what you should see.
     the server to each viewer. A `≥` before a rate means the real value is at
     least that high; see [Read the estimates](/docs/guides/network#read-the-estimates).
 
-        <img alt="The Network panel with two loopback sessions, the console (Operator, You) and one viewer, with rates, round-trip time and loss" src="__img6" />
+        <img alt="The Network panel with six loopback sessions: this console (Operator, You), two more consoles and three viewers receiving about 22 Mbit/s each, with rates, round-trip time and loss" src="__img6" />
 
-    *The default `live.yaml` (one Femto Bolt, sync off). The viewer tab received no video, so **Media, Mbit/s** reads `— not measured`.*
+    *Two-camera rig, with three viewer tabs on the server PC. Consoles receive no video, so their **Media, Mbit/s** reads `— not measured`.*
 
     {/* TODO M6: the rig's healthy values, loopback and LAN viewer; screenshot. */}
   </Step>

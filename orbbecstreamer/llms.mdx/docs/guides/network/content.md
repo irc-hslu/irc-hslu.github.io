@@ -101,9 +101,9 @@ the estimates for every session connected to the server, one row each. Only
 sessions with the [operator role](/docs/operator#the-operator-role) see it;
 open the console on the server PC. Your own session is marked **You**.
 
-<img alt="The Network panel with five sessions: role, peer, the rates in both directions, round-trip time, loss, queue delay and report age for each" src="__img0" />
+<img alt="The Network panel with six sessions: role, peer, the rates in both directions, round-trip time, loss, queue delay and report age for each" src="__img0" />
 
-*Captured against the client's mock server, so the sessions and figures are made up.*
+*Two-camera rig, with three viewer tabs and three consoles on the server PC, so every peer is loopback.*
 
 The columns are **Session**, **Role**, **Peer**, **Server to client rate
 (approx.), Mbit/s**, **Media, Mbit/s**, **Client to server rate, Mbit/s**,

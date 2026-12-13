@@ -440,7 +440,7 @@ console works without it.
 
 <img alt="Live preview in Cloud view: the two cameras' points drawn in 3D, with Pause drawing, Frame all and Reset view" src="__img5" />
 
-*The pictures are a synthetic test pattern, not a camera.*
+*Two-camera rig, with a person in view of both cameras.*
 
 The preview needs a streaming server; otherwise it reads, for example, **No
 preview while streaming is off**. A tile without a picture reads **Waiting
